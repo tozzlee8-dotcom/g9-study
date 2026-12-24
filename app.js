@@ -13,10 +13,23 @@ async function load(path, opt) {
   const r = await fetch(path, opt); if (!r.ok) throw Error('http ' + r.status)
   const b = await r.arrayBuffer(); return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12))
 }
+// 图片加载：同时最多 4 张，每次限时，失败自动重试；GitHub 连不上时改走备用线路（同一份加密文件）
+const SRC = ['', '', location.hostname.endsWith('.github.io') ? `https://cdn.jsdelivr.net/gh/${location.hostname.split('.')[0]}${location.pathname.replace(/[^/]*$/, '').replace(/\/$/, '')}@main/` : '']
+let busy = 0; const wait = []
+const slot = async f => { if (busy >= 4) await new Promise(r => wait.push(r)); else busy++; try { return await f() } finally { const n = wait.shift(); if (n) n(); else busy-- } }
+async function loadImg(path) {
+  let err
+  for (let k = 0; k < SRC.length; k++) {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), k ? 25000 : 12000)
+    try { return await load(SRC[k] + path, { signal: c.signal, cache: err && err.name === 'OperationError' ? 'reload' : 'default' }) } catch (e) { err = e } finally { clearTimeout(t) }
+  }
+  throw err
+}
+const why = e => e.name === 'AbortError' ? '网络太慢' : e.name === 'OperationError' ? '文件不完整' : /^http/.test(e.message) ? e.message : navigator.onLine ? '连不上服务器' : '没有联网'
 const blobs = new Map()
 function pic(h, n) {
   const k = h + '/' + n
-  if (!blobs.has(k)) { const p = load(`img/${k}.bin`).then(b => URL.createObjectURL(new Blob([b], { type: 'image/jpeg' }))); p.catch(() => blobs.delete(k)); blobs.set(k, p) }
+  if (!blobs.has(k)) { const p = slot(() => loadImg(`img/${k}.bin`)).then(b => URL.createObjectURL(new Blob([b], { type: 'image/jpeg' }))); p.catch(() => blobs.delete(k)); blobs.set(k, p) }
   return blobs.get(k)
 }
 async function loadIndex() {
@@ -85,11 +98,10 @@ const V = {
     let c = 1
     $.innerHTML = `<div class="vh"><a class="back" href="#post/${i}">‹ 返回</a><b>${esc(m.n)}</b><span class="muted" id="no"></span></div><div class="v" style="max-width:${m.r[0] < 1 ? 1100 : 860}px">${m.r.map((r, k) => `<div class="pg" data-k="${k + 1}" style="aspect-ratio:1/${r}">第 ${k + 1} 页</div>`).join('')}</div>`
     const pg = [...$.querySelectorAll('.pg')], no = document.getElementById('no')
-    const fill = async e => { if (e.on) return; e.on = 1; try { const u = await pic(m.h, e.dataset.k); e.innerHTML = `<img alt="第 ${e.dataset.k} 页" src="${u}">` } catch { e.on = 0; e.innerHTML = `<button>第 ${e.dataset.k} 页没有加载出来，点按重试</button>`; e.firstChild.onclick = () => fill(e) } }
-    const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && fill(e.target)), { rootMargin: '900px 0px' })
-    const at = () => { c = 1; pg.forEach((e, k) => { if (e.getBoundingClientRect().top < 220) c = k + 1 }); no.textContent = c + '/' + pg.length; put('last', { i, m: +n, p: c, t: m.n }) }
-    if (start > 1) scrollTo(0, pg[Math.min(start, pg.length) - 1].offsetTop - 50); pg.forEach(e => io.observe(e)); at()
-    addEventListener('scroll', at, { passive: true }); clean = () => { io.disconnect(); removeEventListener('scroll', at) }
+    const fill = async e => { if (e.on) return; e.on = 1; e.textContent = `第 ${e.dataset.k} 页，正在加载…`; try { const u = await pic(m.h, e.dataset.k); e.innerHTML = `<img alt="第 ${e.dataset.k} 页" src="${u}">` } catch (x) { e.on = 0; e.innerHTML = `<button>第 ${e.dataset.k} 页没有加载出来（${why(x)}），点按重试</button>`; e.firstChild.onclick = () => fill(e) } }
+    const at = () => { c = 1; pg.forEach((e, k) => { const b = e.getBoundingClientRect(); if (b.top < 220) c = k + 1; if (!e.seen && b.top < innerHeight + 900 && b.bottom > -900) { e.seen = 1; fill(e) } }); no.textContent = c + '/' + pg.length; put('last', { i, m: +n, p: c, t: m.n }) }
+    if (start > 1) scrollTo(0, pg[Math.min(start, pg.length) - 1].offsetTop - 50); at()
+    addEventListener('scroll', at, { passive: true }); addEventListener('resize', at); clean = () => { removeEventListener('scroll', at); removeEventListener('resize', at) }
     return true
   }
 }

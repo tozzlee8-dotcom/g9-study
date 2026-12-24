@@ -5,6 +5,6 @@ self.addEventListener('activate', e => e.waitUntil(self.clients.claim()))
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return
   const save = r => { if (r.ok) { const c = r.clone(); caches.open(C).then(x => x.put(e.request, c)).catch(() => {}) } return r }
-  if (u.pathname.includes('/img/')) e.respondWith(caches.match(e.request).then(h => h || fetch(e.request).then(save)))
+  if (u.pathname.includes('/img/')) e.respondWith(caches.match(e.request).catch(() => {}).then(h => h || fetch(e.request).then(save)))
   else e.respondWith(fetch(e.request).then(save).catch(() => caches.match(e.request, { ignoreSearch: true }).then(h => h || Response.error())))
 })
