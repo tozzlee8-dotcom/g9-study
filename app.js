@@ -32,6 +32,13 @@ function pic(h, n) {
   if (!blobs.has(k)) { const p = slot(() => loadImg(`img/${k}.bin`)).then(b => URL.createObjectURL(new Blob([b], { type: 'image/jpeg' }))); p.catch(() => blobs.delete(k)); blobs.set(k, p) }
   return blobs.get(k)
 }
+// 译文：每页一段，# 大标题，## 小标题
+const trs = new Map()
+function trans(h) {
+  if (!trs.has(h)) { const p = slot(() => loadImg(`tr/${h}.bin`)).then(b => JSON.parse(new TextDecoder().decode(b))); p.catch(() => trs.delete(h)); trs.set(h, p) }
+  return trs.get(h)
+}
+const zhHtml = s => s.split('\n').filter(Boolean).map(l => l.startsWith('## ') ? `<h3>${esc(l.slice(3))}</h3>` : l.startsWith('# ') ? `<h2>${esc(l.slice(2))}</h2>` : `<p>${esc(l)}</p>`).join('')
 async function loadIndex() {
   X = JSON.parse(new TextDecoder().decode(await load('data.bin', { cache: 'no-cache' })))
   X.subjects.forEach(s => { sub[s.id] = s }); X.posts.forEach(p => { p.D = day(p.d) })
@@ -87,7 +94,7 @@ const V = {
     $.innerHTML = `<div class="wrap"><a class="back" style="display:inline-block" href="#subject/${p.s}">‹ ${s.zh}</a><div class="kind" style="color:${s.c}">${esc(p.u)}</div><h1>${esc(p.t)}</h1><div class="muted">${p.y}　${p.D}　${esc(p.a)}</div>
     ${p.e || p.q ? `<div class="due ${p.q === '逾期未交' ? 'late' : ''}">${p.q || ''}${p.e ? `　截止 ${day(p.e.slice(0, 10))} ${p.e.slice(11)}（西班牙时间）` : ''}</div>` : ''}
     <div class="cols"><div>${p.z ? `<div class="tip"><div class="lab">学习提示</div>${esc(p.z)}</div>` : ''}${p.b || p.y !== '公告' ? `<div class="orig"><div class="lab">老师原文</div>${p.y !== '公告' ? `<b>${esc(p.o)}</b>` : ''}<div>${link(p.b)}</div></div>` : ''}</div>
-    ${p.m.length ? `<div><div class="lab">学习材料</div>${p.m.map((m, n) => m.h ? `<a class="mat" href="#view/${p.i}/${n}/1"><img class="th" alt="" data-h="${m.h}"><div class="grow"><div class="m-n">${esc(m.n)}</div><div class="muted">${m.k}，${m.r.length} 页</div></div></a>` : `<a class="mat" href="${esc(m.u)}" target="_blank" rel="noopener noreferrer"><div class="grow"><div class="m-n">${esc(m.n)}</div><div class="muted">${m.k}，点按打开</div></div></a>`).join('')}</div>` : ''}</div>
+    ${p.m.length ? `<div><div class="lab">学习材料</div>${p.m.map((m, n) => m.h ? `<a class="mat" href="#view/${p.i}/${n}/1"><img class="th" alt="" data-h="${m.h}"><div class="grow"><div class="m-n">${esc(m.n)}</div><div class="muted">${m.k}，${m.r.length} 页${m.z ? '，有中文翻译' : ''}</div></div></a>` : `<a class="mat" href="${esc(m.u)}" target="_blank" rel="noopener noreferrer"><div class="grow"><div class="m-n">${esc(m.n)}</div><div class="muted">${m.k}，点按打开</div></div></a>`).join('')}</div>` : ''}</div>
     <button class="btn" id="ok"></button><div class="nb">${nb(same[k + 1], '上一条')}${nb(same[k - 1], '下一条')}</div></div>`
     $.querySelectorAll('[data-h]').forEach(e => pic(e.dataset.h, 1).then(u => { e.src = u }, () => {}))
     const b = document.getElementById('ok'), show = () => { const y = done()[i]; b.textContent = y ? '已学完，点按取消' : '标记为学完'; b.className = 'btn' + (y ? ' off' : '') }
@@ -96,12 +103,23 @@ const V = {
   view(i, n, start) {
     const p = X.posts.find(q => q.i === i), m = p && p.m[n]; if (!m || !m.h) return go('home')
     let c = 1
-    $.innerHTML = `<div class="vh"><a class="back" href="#post/${i}">‹ 返回</a><b>${esc(m.n)}</b><span class="muted" id="no"></span></div><div class="v" style="max-width:${m.r[0] < 1 ? 1100 : 860}px">${m.r.map((r, k) => `<div class="pg" data-k="${k + 1}" style="aspect-ratio:1/${r}">第 ${k + 1} 页</div>`).join('')}</div>`
+    $.innerHTML = `<div class="vh"><a class="back" href="#post/${i}">‹ 返回</a><b>${esc(m.n)}</b>${m.z ? '<button class="zb" id="zb"></button>' : ''}<span class="muted" id="no"></span></div><div class="v" style="max-width:${m.r[0] < 1 ? 1100 : 860}px">${m.r.map((r, k) => `<div class="pg" data-k="${k + 1}" style="aspect-ratio:1/${r}">第 ${k + 1} 页</div>`).join('')}</div>`
     const pg = [...$.querySelectorAll('.pg')], no = document.getElementById('no')
     const fill = async e => { if (e.on) return; e.on = 1; e.textContent = `第 ${e.dataset.k} 页，正在加载…`; try { const u = await pic(m.h, e.dataset.k); e.innerHTML = `<img alt="第 ${e.dataset.k} 页" src="${u}">` } catch (x) { e.on = 0; e.innerHTML = `<button>第 ${e.dataset.k} 页没有加载出来（${why(x)}），点按重试</button>`; e.firstChild.onclick = () => fill(e) } }
     const at = () => { c = 1; pg.forEach((e, k) => { const b = e.getBoundingClientRect(); if (b.top < 220) c = k + 1; if (!e.seen && b.top < innerHeight + 900 && b.bottom > -900) { e.seen = 1; fill(e) } }); no.textContent = c + '/' + pg.length; put('last', { i, m: +n, p: c, t: m.n }) }
+    const zb = document.getElementById('zb'); let alive = true
+    const zh = async on => {
+      zb.className = 'zb' + (on ? ' on' : ''); zb.setAttribute('aria-pressed', on)
+      let t = {}
+      if (on) { zb.textContent = '加载中…'; try { t = await trans(m.h) } catch (x) { if (alive) { zb.className = 'zb'; zb.textContent = '重试翻译'; put('zh', false) } return } if (!alive || !get('zh')) return }
+      const e = pg[c - 1], y = e.getBoundingClientRect().top
+      $.querySelectorAll('.zh').forEach(z => z.remove())
+      pg.forEach(g => { const s = t[g.dataset.k]; if (s) g.insertAdjacentHTML('afterend', `<div class="zh"><div class="lab">第 ${g.dataset.k} 页中文翻译</div>${zhHtml(s)}</div>`) })
+      zb.textContent = on ? '隐藏翻译' : '翻译成中文'; scrollBy(0, e.getBoundingClientRect().top - y); at()
+    }
+    if (zb) { zb.onclick = () => { const on = !get('zh'); put('zh', on); zh(on) }; setTimeout(() => zh(!!get('zh'))) }
     if (start > 1) scrollTo(0, pg[Math.min(start, pg.length) - 1].offsetTop - 50); at()
-    addEventListener('scroll', at, { passive: true }); addEventListener('resize', at); clean = () => { removeEventListener('scroll', at); removeEventListener('resize', at) }
+    addEventListener('scroll', at, { passive: true }); addEventListener('resize', at); clean = () => { alive = false; removeEventListener('scroll', at); removeEventListener('resize', at) }
     return true
   }
 }
