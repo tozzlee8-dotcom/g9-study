@@ -1,0 +1,115 @@
+const $ = document.getElementById('app'), tab = document.getElementById('tab'), LS = localStorage
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
+const link = s => esc(s).replace(/https?:\/\/[^\s<]+?(?=\.?(\s|$))/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`)
+const get = (k, d) => { try { return JSON.parse(LS[k]) ?? d } catch { return d } }, put = (k, v) => { LS[k] = JSON.stringify(v) }
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), to64 = b => btoa(String.fromCharCode(...new Uint8Array(b)))
+let X, key, sub = {}, limit = 15, filter = '', pos = {}, last = '', clean = () => {}
+const day = d => { const t = new Date(d.replace(/-/g, '/')); return `${t.getMonth() + 1}月${t.getDate()}日 周${'日一二三四五六'[t.getDay()]}` }
+const done = () => get('done', {})
+
+// ---- 解密 ----
+const imp = raw => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt'])
+async function load(path, opt) {
+  const r = await fetch(path, opt); if (!r.ok) throw Error('http ' + r.status)
+  const b = await r.arrayBuffer(); return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12))
+}
+const blobs = new Map()
+function pic(h, n) {
+  const k = h + '/' + n
+  if (!blobs.has(k)) { const p = load(`img/${k}.bin`).then(b => URL.createObjectURL(new Blob([b], { type: 'image/jpeg' }))); p.catch(() => blobs.delete(k)); blobs.set(k, p) }
+  return blobs.get(k)
+}
+async function loadIndex() {
+  X = JSON.parse(new TextDecoder().decode(await load('data.bin', { cache: 'no-cache' })))
+  X.subjects.forEach(s => { sub[s.id] = s }); X.posts.forEach(p => { p.D = day(p.d) })
+}
+async function unlock(pw) {
+  const { salt, iter } = await (await fetch('salt.json')).json()
+  const m = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw.trim().toLowerCase()), 'PBKDF2', false, ['deriveBits'])
+  const raw = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: b64(salt), iterations: iter }, m, 256)
+  key = await imp(raw); await loadIndex(); LS.g9key = to64(raw)
+}
+function lock(msg = '') {
+  tab.hidden = true
+  $.innerHTML = `<form class="lock"><h1>G9 学习资料</h1><label for="pw">请输入密码，这台设备只需输入一次。</label><input id="pw" type="text" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" required><div class="err" role="alert">${msg}</div><button class="btn">打开</button></form>`
+  $.firstChild.onsubmit = async e => {
+    e.preventDefault(); const er = $.querySelector('.err'), b = $.querySelector('button'); b.disabled = true; er.textContent = '正在打开…'
+    try { await unlock($.querySelector('#pw').value); route() } catch (x) { b.disabled = false; er.textContent = x.name === 'OperationError' ? '密码不对，请检查后重试。' : '没有连上网络，请稍后重试。' }
+  }
+}
+
+// ---- 页面 ----
+function item(p, d, o = {}) {
+  const s = sub[p.s], ok = d[p.i], m = []
+  if (o.sub) m.push(`<span style="color:${s.c}">${s.zh}</span>`)
+  m.push(`<span>${p.y}</span>`); if (o.day) m.push(`<span>${p.D}</span>`); if (p.m.length) m.push(`<span>${p.m.length} 份附件</span>`); if (o.due && p.e) m.push(`<span>截止 ${day(p.e.slice(0, 10))}</span>`)
+  return `<a class="item ${ok ? 'done' : ''}" href="#post/${p.i}"><div class="grow"><div class="item-t">${esc(p.t)}</div><div class="item-m">${m.join('')}</div></div><div class="st ${ok ? 'ok' : p.q === '逾期未交' ? 'late' : ''}">${ok ? '已学完' : p.q || ''}</div></a>`
+}
+const V = {
+  home() {
+    const d = done(), L = get('last'), days = []
+    X.posts.filter(p => !filter || p.s === filter).forEach(p => { let g = days[days.length - 1]; if (!g || g.d !== p.d) days.push(g = { d: p.d, t: p.D, ps: [] }); g.ps.push(p) })
+    $.innerHTML = `<div class="home"><div class="subs">${[{ id: '', zh: '全部' }, ...X.subjects].map(s => `<a href="#home" data-f="${s.id}" class="${filter === s.id ? 'on' : ''}">${s.zh}</a>`).join('')}</div><div class="line">
+    ${L ? `<a class="item resume" href="#view/${L.i}/${L.m}/${L.p}"><div class="grow"><div class="muted">接着上次看</div><div class="item-t">${esc(L.t)}</div></div><div class="st">第 ${L.p} 页</div></a>` : ''}
+    <div class="muted sum">资料更新到 ${day(X.updated)}，已学完 ${X.posts.filter(p => d[p.i]).length}/${X.posts.length}</div>
+    ${days.slice(0, limit).map(g => `<section class="day"><h2>${g.t}</h2><div>${g.ps.map(p => item(p, d, { sub: 1 })).join('')}</div></section>`).join('')}
+    ${days.length > limit ? '<button class="btn off" id="more">看更早的内容</button>' : ''}</div></div>`
+    $.querySelectorAll('[data-f]').forEach(a => { a.onclick = e => { e.preventDefault(); const x = $.querySelector('.subs').scrollLeft; filter = a.dataset.f; limit = 15; V.home(); $.querySelector('.subs').scrollLeft = x; scrollTo(0, 0) } })
+    const m = document.getElementById('more'); if (m) m.onclick = () => { limit += 15; V.home() }
+  },
+  subject(id) {
+    const d = done(); let cur = id || (innerWidth >= 700 ? X.subjects[0].id : ''); const units = new Map()
+    X.posts.filter(p => p.s === cur).reverse().forEach(p => { units.has(p.u) || units.set(p.u, []); units.get(p.u).push(p) })
+    $.innerHTML = `<div class="wrap two ${cur ? 'has' : ''}"><div class="list">${X.subjects.map(s => { const ps = X.posts.filter(p => p.s === s.id), n = ps.filter(p => d[p.i]).length; return `<a class="s ${s.id === cur ? 'on' : ''}" href="#subject/${s.id}"><div class="row"><span class="s-t" style="color:${s.c}">${s.zh}</span><span class="muted">${n}/${ps.length}</span></div><div class="muted">${esc(s.en)}</div><div class="bar"><i style="width:${n / ps.length * 100}%;background:${s.c}"></i></div></a>` }).join('')}</div>
+    ${cur ? `<div class="detail"><a class="back" href="#subject">‹ 全部科目</a><h1 style="color:${sub[cur].c}">${sub[cur].zh} ${esc(sub[cur].en)}</h1>${[...units].map(([u, ps]) => `<section class="unit"><div class="row"><h2>${esc(u)}</h2><span class="muted">学完 ${ps.filter(p => d[p.i]).length}/${ps.length}</span></div>${ps.map(p => item(p, d, { day: 1 })).join('')}</section>`).join('')}</div>` : ''}</div>`
+  },
+  tasks() {
+    const d = done(), f = q => X.posts.filter(p => p.y === '作业' && p.q === q)
+    const g = [['假期作业', '老师明确布置的圣诞作业', X.posts.filter(p => X.homework.includes(p.i))], ['逾期未交', 'Classroom 仍显示未交，可以问老师能否补交', f('逾期未交')], ['未提交，没有截止日期', '可能已在课上交了纸质版，请确认', f('未提交')], ['已停收', '老师已关闭提交', f('已停收')], ['已完成', '', f('已完成')]]
+    $.innerHTML = `<div class="wrap"><p class="muted">提交状态来自 ${day(X.updated)}的 Classroom，截止日期为西班牙时间。</p>${g.filter(x => x[2].length).map(([t, z, ps]) => `<section class="g"><h2>${t}（${ps.length}）</h2>${z ? `<p class="muted">${z}</p>` : ''}<div class="grid">${ps.map(p => item(p, d, { sub: 1, due: 1 })).join('')}</div></section>`).join('')}</div>`
+  },
+  post(i) {
+    const p = X.posts.find(q => q.i === i); if (!p) return go('home')
+    const s = sub[p.s], same = X.posts.filter(q => q.s === p.s), k = same.indexOf(p), nb = (q, t) => q ? `<a href="#post/${q.i}"><div class="muted">${t}</div>${esc(q.t)}</a>` : ''
+    $.innerHTML = `<div class="wrap"><a class="back" style="display:inline-block" href="#subject/${p.s}">‹ ${s.zh}</a><div class="kind" style="color:${s.c}">${esc(p.u)}</div><h1>${esc(p.t)}</h1><div class="muted">${p.y}　${p.D}　${esc(p.a)}</div>
+    ${p.e || p.q ? `<div class="due ${p.q === '逾期未交' ? 'late' : ''}">${p.q || ''}${p.e ? `　截止 ${day(p.e.slice(0, 10))} ${p.e.slice(11)}（西班牙时间）` : ''}</div>` : ''}
+    <div class="cols"><div>${p.z ? `<div class="tip"><div class="lab">学习提示</div>${esc(p.z)}</div>` : ''}${p.b || p.y !== '公告' ? `<div class="orig"><div class="lab">老师原文</div>${p.y !== '公告' ? `<b>${esc(p.o)}</b>` : ''}<div>${link(p.b)}</div></div>` : ''}</div>
+    ${p.m.length ? `<div><div class="lab">学习材料</div>${p.m.map((m, n) => m.h ? `<a class="mat" href="#view/${p.i}/${n}/1"><img class="th" alt="" data-h="${m.h}"><div class="grow"><div class="m-n">${esc(m.n)}</div><div class="muted">${m.k}，${m.r.length} 页</div></div></a>` : `<a class="mat" href="${esc(m.u)}" target="_blank" rel="noopener noreferrer"><div class="grow"><div class="m-n">${esc(m.n)}</div><div class="muted">${m.k}，点按打开</div></div></a>`).join('')}</div>` : ''}</div>
+    <button class="btn" id="ok"></button><div class="nb">${nb(same[k + 1], '上一条')}${nb(same[k - 1], '下一条')}</div></div>`
+    $.querySelectorAll('[data-h]').forEach(e => pic(e.dataset.h, 1).then(u => { e.src = u }, () => {}))
+    const b = document.getElementById('ok'), show = () => { const y = done()[i]; b.textContent = y ? '已学完，点按取消' : '标记为学完'; b.className = 'btn' + (y ? ' off' : '') }
+    b.onclick = () => { const d = done(); if (d[i]) delete d[i]; else d[i] = Date.now(); put('done', d); show() }; show()
+  },
+  view(i, n, start) {
+    const p = X.posts.find(q => q.i === i), m = p && p.m[n]; if (!m || !m.h) return go('home')
+    let c = 1
+    $.innerHTML = `<div class="vh"><a class="back" href="#post/${i}">‹ 返回</a><b>${esc(m.n)}</b><span class="muted" id="no"></span></div><div class="v" style="max-width:${m.r[0] < 1 ? 1100 : 860}px">${m.r.map((r, k) => `<div class="pg" data-k="${k + 1}" style="aspect-ratio:1/${r}">第 ${k + 1} 页</div>`).join('')}</div>`
+    const pg = [...$.querySelectorAll('.pg')], no = document.getElementById('no')
+    const fill = async e => { if (e.on) return; e.on = 1; try { const u = await pic(m.h, e.dataset.k); e.innerHTML = `<img alt="第 ${e.dataset.k} 页" src="${u}">` } catch { e.on = 0; e.innerHTML = `<button>第 ${e.dataset.k} 页没有加载出来，点按重试</button>`; e.firstChild.onclick = () => fill(e) } }
+    const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && fill(e.target)), { rootMargin: '900px 0px' })
+    const at = () => { c = 1; pg.forEach((e, k) => { if (e.getBoundingClientRect().top < 220) c = k + 1 }); no.textContent = c + '/' + pg.length; put('last', { i, m: +n, p: c, t: m.n }) }
+    if (start > 1) scrollTo(0, pg[Math.min(start, pg.length) - 1].offsetTop - 50); pg.forEach(e => io.observe(e)); at()
+    addEventListener('scroll', at, { passive: true }); clean = () => { io.disconnect(); removeEventListener('scroll', at) }
+    return true
+  }
+}
+const go = h => { location.hash = h }
+function route() {
+  if (!X) return
+  pos[last] = lastY; clean(); clean = () => {}
+  const h = location.hash.slice(1) || 'home', [v, ...a] = h.split('/'), f = V[v] ? v : 'home'
+  tab.hidden = f === 'view'; tab.querySelectorAll('a').forEach(e => e.classList.toggle('on', e.hash === '#' + f)); last = h
+  if (f !== 'view') scrollTo(0, 0)
+  if (!V[f](...a)) scrollTo(0, back ? pos[h] || 0 : 0)
+  back = false; lastY = scrollY
+}
+let lastY = 0, back = false
+addEventListener('scroll', () => { lastY = scrollY }, { passive: true })
+addEventListener('popstate', () => { back = true }); addEventListener('click', () => { setTimeout(() => { back = false }) }, true)
+addEventListener('hashchange', route); history.scrollRestoration = 'manual'
+;(async () => {
+  if (!window.crypto || !crypto.subtle) { $.innerHTML = '<div class="lock"><h1>打不开</h1>请使用 https 开头的链接。</div>'; return }
+  if (!LS.g9key) return lock()
+  try { key = await imp(b64(LS.g9key)); await loadIndex(); route() } catch (e) { if (e.name === 'OperationError') { delete LS.g9key; lock('密码已更换，请重新输入。') } else $.innerHTML = '<div class="lock"><h1>没有连上网络</h1>请检查网络后刷新页面。</div>' }
+})()
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {})
