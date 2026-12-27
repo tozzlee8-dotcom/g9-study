@@ -78,7 +78,7 @@ function item(p, d, o = {}) {
   return `<a class="item ${ok ? 'done' : ''}" href="#post/${p.i}"><div class="grow"><div class="item-t">${esc(p.t)}</div><div class="item-m">${m.join('')}</div></div><div class="st ${ok ? 'ok' : p.q === '逾期未交' ? 'late' : ''}">${ok ? '已学完' : p.q || ''}</div></a>`
 }
 const V = {
-  ...W,
+  ...W, ...L,
   home() {
     const d = done(), L = get('last'), days = []
     X.posts.filter(p => !filter || p.s === filter).forEach(p => { let g = days[days.length - 1]; if (!g || g.d !== p.d) days.push(g = { d: p.d, t: p.D, ps: [] }); g.ps.push(p) })
@@ -142,14 +142,23 @@ function route() {
   if (!X) return
   pos[last] = lastY; clean(); clean = () => {}; nav.abort(); nav = new AbortController()
   const h = location.hash.slice(1) || 'home', [v, ...a] = h.split('/'), f = V[v] ? v : 'home'
-  tab.hidden = f === 'view' || f === 'learn'; tab.querySelectorAll('a').forEach(e => e.classList.toggle('on', e.hash === '#' + (f === 'word' ? 'words' : f))); last = h
+  tab.hidden = f === 'view' || f === 'learn' || f === 'hear'; last = h
   if (f !== 'view') scrollTo(0, 0)
-  if (!V[f](...a)) scrollTo(0, back ? pos[h] || 0 : 0)
-  back = false; lastY = scrollY
+  // 来路：返回按钮一律回到来时的页面和位置
+  const k = trail.indexOf(h), y = k >= 0 && trail.length > k + 1 || back ? pos[h] || 0 : 0
+  if (ROOT[h]) trail = [h]; else if (k >= 0) trail.length = k + 1; else { if (f === 'post' && (trail[trail.length - 1] || '').startsWith('post/')) trail.pop(); trail.push(h) }
+  try { sessionStorage.trail = JSON.stringify(trail) } catch (e) {}
+  tab.querySelectorAll('a').forEach(e => e.classList.toggle('on', e.hash.slice(1) === (ROOT[trail[0]] ? trail[0] : f === 'word' ? 'words' : f)))
+  back = false; lastY = 0
+  const end = r => { if (last !== h) return; const b = $.querySelector('.back'), t = trail[trail.length - 2]; if (b && t && f !== 'subject' && f !== 'learn') { b.href = '#' + t; b.textContent = '‹ ' + from(t) } if (r !== true) scrollTo(0, y); lastY = scrollY }
+  const r = V[f](...a); r && r.then ? r.then(end) : end(r)
 }
+const ROOT = { home: '按日期', subject: '按科目', tasks: '作业', words: '单词', listen: '听力' }
+const from = h => { const [v, a] = h.split('/'); return v === 'subject' && a && sub[a] ? sub[a].zh : ROOT[v] || { hear: '回到听力', learn: '回到练习', word: '回到 ' + a }[v] || '返回' }
+let trail = []; try { trail = JSON.parse(sessionStorage.trail || '[]') } catch (e) {}
 let lastY = 0, back = false
 addEventListener('scroll', () => { lastY = scrollY }, { passive: true })
-addEventListener('popstate', () => { back = true }); addEventListener('click', () => { setTimeout(() => { back = false }) }, true)
+addEventListener('popstate', () => { back = true }); addEventListener('click', () => { lastY = scrollY; setTimeout(() => { back = false }) }, true)
 addEventListener('hashchange', route); history.scrollRestoration = 'manual'
 ;(async () => {
   if (!window.crypto || !crypto.subtle) { $.innerHTML = '<div class="lock"><h1>打不开</h1>请使用 https 开头的链接。</div>'; return }
