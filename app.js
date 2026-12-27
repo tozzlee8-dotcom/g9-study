@@ -13,31 +13,43 @@ async function load(path, opt) {
   const r = await fetch(path, opt); if (!r.ok) throw Error('http ' + r.status)
   const b = await r.arrayBuffer(); return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12))
 }
-// 图片加载：同时最多 4 张，每次限时，失败自动重试；GitHub 连不上时改走备用线路（同一份加密文件）
-const SRC = ['', '', location.hostname.endsWith('.github.io') ? `https://cdn.jsdelivr.net/gh/${location.hostname.split('.')[0]}${location.pathname.replace(/[^/]*$/, '').replace(/\/$/, '')}@main/` : '']
-let busy = 0; const wait = []
-const slot = async f => { if (busy >= 4) await new Promise(r => wait.push(r)); else busy++; try { return await f() } finally { const n = wait.shift(); if (n) n(); else busy-- } }
-async function loadImg(path) {
-  let err
-  for (let k = 0; k < SRC.length; k++) {
-    const c = new AbortController(), t = setTimeout(() => c.abort(), k ? 25000 : 12000)
-    try { return await load(SRC[k] + path, { signal: c.signal, cache: err && err.name === 'OperationError' ? 'reload' : 'default' }) } catch (e) { err = e } finally { clearTimeout(t) }
-  }
-  throw err
+// 图片加载：同时最多 4 张；4 秒没有动静就同时试下一条线路，12 秒没有动静才放弃，网慢但还在下载时不会中断。离开页面会取消没下完的。
+const GH = location.hostname.endsWith('.github.io') && [location.hostname.split('.')[0], location.pathname.split('/')[1]].join('/')
+const SRC = ['', ...(GH ? [`https://raw.githubusercontent.com/${GH}/main/`, `https://cdn.jsdelivr.net/gh/${GH}@main/`] : []), '']
+let busy = 0, nav = new AbortController(); const wait = []
+const slot = async (f, sig) => { if (busy >= 4) await new Promise(r => wait.push(r)); else busy++; try { if (sig.aborted) throw new DOMException('', 'AbortError'); return await f() } finally { const n = wait.shift(); if (n) n(); else busy-- } }
+async function pull(url, opt, stall) {
+  const c = new AbortController(), stop = () => c.abort(); let t1, t2; opt.signal.addEventListener('abort', stop)
+  const tick = () => { clearTimeout(t1); clearTimeout(t2); t1 = setTimeout(stall, 4000); t2 = setTimeout(stop, 12000) }; tick()
+  try {
+    if (opt.signal.aborted) stop()
+    const r = await fetch(url, { ...opt, signal: c.signal }); if (!r.ok) throw Error('http ' + r.status)
+    const ps = [], rd = r.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; ps.push(value); tick() }
+    const b = await new Blob(ps).arrayBuffer(); return await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12))
+  } finally { clearTimeout(t1); clearTimeout(t2); opt.signal.removeEventListener('abort', stop) }
+}
+function loadImg(path, sig) {
+  return new Promise((ok, no) => {
+    const c = new AbortController(), off = () => c.abort(); let k = 0, live = 0, err
+    if (sig.aborted) c.abort(); else sig.addEventListener('abort', off)
+    const end = (f, v) => { sig.removeEventListener('abort', off); f(v); c.abort() }
+    const next = () => {
+      if (k >= SRC.length || c.signal.aborted) return
+      const n = k++; let moved = false; const go = () => { if (!moved) { moved = true; next() } }; live++
+      pull(SRC[n] + path, { signal: c.signal, cache: n && !SRC[n] ? 'reload' : 'default' }, go).then(b => end(ok, b), e => { live--; if (!err || err.name === 'AbortError') err = e; go(); if (!live) end(no, err) })
+    }
+    next(); if (!live) end(no, new DOMException('', 'AbortError'))
+  })
 }
 const why = e => e.name === 'AbortError' ? '网络太慢' : e.name === 'OperationError' ? '文件不完整' : /^http/.test(e.message) ? e.message : navigator.onLine ? '连不上服务器' : '没有联网'
-const blobs = new Map()
-function pic(h, n) {
-  const k = h + '/' + n
-  if (!blobs.has(k)) { const p = slot(() => loadImg(`img/${k}.bin`)).then(b => URL.createObjectURL(new Blob([b], { type: 'image/jpeg' }))); p.catch(() => blobs.delete(k)); blobs.set(k, p) }
-  return blobs.get(k)
+// 同一文件只下载一次；上一页取消掉的会重新下载
+const once = (map, k, f) => {
+  const o = map.get(k); if (o && (o.ok || !o.sig.aborted)) return o.p
+  const e = { sig: nav.signal }; e.p = slot(() => f(e.sig), e.sig).then(v => { e.ok = 1; return v }); e.p.catch(() => { if (map.get(k) === e) map.delete(k) }); map.set(k, e); return e.p
 }
+const blobs = new Map(), pic = (h, n) => once(blobs, h + '/' + n, s => loadImg(`img/${h}/${n}.bin`, s).then(b => URL.createObjectURL(new Blob([b], { type: 'image/jpeg' }))))
 // 译文：每页一段，# 大标题，## 小标题
-const trs = new Map()
-function trans(h) {
-  if (!trs.has(h)) { const p = slot(() => loadImg(`tr/${h}.bin`)).then(b => JSON.parse(new TextDecoder().decode(b))); p.catch(() => trs.delete(h)); trs.set(h, p) }
-  return trs.get(h)
-}
+const trs = new Map(), trans = h => once(trs, h, s => loadImg(`tr/${h}.bin`, s).then(b => JSON.parse(new TextDecoder().decode(b))))
 const zhHtml = s => s.split('\n').filter(Boolean).map(l => l.startsWith('## ') ? `<h3>${esc(l.slice(3))}</h3>` : l.startsWith('# ') ? `<h2>${esc(l.slice(2))}</h2>` : `<p>${esc(l)}</p>`).join('')
 async function loadIndex() {
   X = JSON.parse(new TextDecoder().decode(await load('data.bin', { cache: 'no-cache' })))
@@ -119,7 +131,8 @@ const V = {
       zb.textContent = on ? '隐藏翻译' : '翻译成中文'; scrollBy(0, e.getBoundingClientRect().top - y); at()
     }
     if (zb) { zb.onclick = () => { const on = !get('zh'); put('zh', on); zh(on) }; setTimeout(() => zh(!!get('zh'))) }
-    if (start > 1) scrollTo(0, pg[Math.min(start, pg.length) - 1].offsetTop - 50); at()
+    if (start > 1) scrollTo(0, pg[Math.min(start, pg.length) - 1].offsetTop - 50)
+    const first = pg[Math.min(Math.max(+start || 1, 1), pg.length) - 1]; first.seen = 1; fill(first); at() // 先加载要看的那一页
     addEventListener('scroll', at, { passive: true }); addEventListener('resize', at); clean = () => { alive = false; removeEventListener('scroll', at); removeEventListener('resize', at) }
     return true
   }
@@ -127,7 +140,7 @@ const V = {
 const go = h => { location.hash = h }
 function route() {
   if (!X) return
-  pos[last] = lastY; clean(); clean = () => {}
+  pos[last] = lastY; clean(); clean = () => {}; nav.abort(); nav = new AbortController()
   const h = location.hash.slice(1) || 'home', [v, ...a] = h.split('/'), f = V[v] ? v : 'home'
   tab.hidden = f === 'view' || f === 'learn'; tab.querySelectorAll('a').forEach(e => e.classList.toggle('on', e.hash === '#' + (f === 'word' ? 'words' : f))); last = h
   if (f !== 'view') scrollTo(0, 0)
