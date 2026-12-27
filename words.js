@@ -75,7 +75,9 @@ const today = () => { let p = get('wd'); if (!p || p.d !== ymd() || !p.q.every((
 function settle(w, ok) { const k = wk(), r = k[w] || { b: 0, t: ymd() }; r.b = ok ? r.b + 1 : 0; r.d = ymd(ok ? GAP[Math.min(r.b - 1, GAP.length - 1)] : 1); k[w] = r; put('wk', k) }
 
 // ---- 卡片 ----
-const rx = w => new RegExp(`\\b(${w.endsWith('e') ? w.slice(0, -1) + '(?:e|es|ed|er|ing)?' : w.endsWith('y') ? w.slice(0, -1) + '(?:y|ies|ied|ying)' : w.endsWith('us') ? w + '|' + w.slice(0, -2) + 'i' : w + '(?:s|es|ed|ing)?'})\\b`, 'gi')
+// 听力选项：意思相近的词（如 threat 和 threaten）不同时出现
+const mean = x => x.z.replace(/[^、；]*：|（[^）]*）|…/g, '').split(/[、；]/), far = (a, b) => { const m = mean(b); return !mean(a).some(k => m.some(n => k.includes(n) || n.includes(k))) }
+const rx = w => new RegExp(`\\b(${w.endsWith('e') ? w.slice(0, -1) + '(?:e|es|ed|er|ing)?' : w.endsWith('y') ? w.slice(0, -1) + '(?:y|ys|yed|ies|ied|ying)' : w.endsWith('us') ? w + '|' + w.slice(0, -2) + 'i' : w + `(?:s|es|${/[lmnpt]$/.test(w) ? w.slice(-1) + '?' : ''}(?:ed|ing))?`})\\b`, 'gi')
 const sens = (x, hide) => x.e.map((t, n) => { let o = '', at = 0; for (const m of t.matchAll(rx(x.w))) { o += esc(t.slice(at, m.index)) + (hide ? '<u>＿＿＿＿</u>' : `<mark>${esc(m[0])}</mark>`); at = m.index + m[0].length } return `<span class="sen" data-n="${n}">${o + esc(t.slice(at))}</span>` }).join(' ')
 const two = (id, t) => `<div class="au"><button data-a="${id}">${t}</button><button data-a="${id}" data-slow="1">慢速</button></div>`
 const recUI = '<div class="au"><button id="rec">录下我的声音</button><button id="play" hidden>听我的录音</button></div>'
@@ -121,7 +123,7 @@ const W = {
       const head = `<div class="vh"><a class="back" href="#words">‹ 退出</a><b>${{ L: '学新词', H: '听一听', S: '说一说' }[t]}</b><span class="muted">${p.at + 1}/${p.q.length}</span></div><div class="bar top"><i style="width:${p.at / p.q.length * 100}%;background:#16624f"></i></div>`
       if (t === 'L') { $.innerHTML = `${head}<div class="wrap ws">${card(x)}<button class="btn" id="nx">下一个</button></div>`; wire(x); document.getElementById('nx').onclick = next; speak(w) }
       if (t === 'H') {
-        const ans = shuf([x, ...shuf(WL.filter(y => y.w !== w && y.z !== x.z && y.s === x.s)).concat(shuf(WL.filter(y => y.s !== x.s))).slice(0, 3)])
+        const ans = shuf([x, ...shuf(WL.filter(y => y.w !== w && far(y, x) && y.s === x.s)).concat(shuf(WL.filter(y => y.s !== x.s && far(y, x)))).slice(0, 3)])
         $.innerHTML = `${head}<div class="wrap ws"><div class="wc"><p>听发音，选出意思。</p>${two('w', '再听一遍')}</div><div class="ans">${ans.map(y => `<button data-y="${y.w}">${esc(y.z)}</button>`).join('')}</div><div id="fb" aria-live="polite"></div></div>`; wire(x); speak(w)
         $.querySelectorAll('[data-y]').forEach(b => { b.onclick = () => {
           const ok = b.dataset.y === w; if (!ok) { p.bad[w] = 1; b.classList.add('no') }
