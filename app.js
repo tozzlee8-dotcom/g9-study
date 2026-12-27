@@ -66,6 +66,7 @@ function item(p, d, o = {}) {
   return `<a class="item ${ok ? 'done' : ''}" href="#post/${p.i}"><div class="grow"><div class="item-t">${esc(p.t)}</div><div class="item-m">${m.join('')}</div></div><div class="st ${ok ? 'ok' : p.q === '逾期未交' ? 'late' : ''}">${ok ? '已学完' : p.q || ''}</div></a>`
 }
 const V = {
+  ...W,
   home() {
     const d = done(), L = get('last'), days = []
     X.posts.filter(p => !filter || p.s === filter).forEach(p => { let g = days[days.length - 1]; if (!g || g.d !== p.d) days.push(g = { d: p.d, t: p.D, ps: [] }); g.ps.push(p) })
@@ -128,7 +129,7 @@ function route() {
   if (!X) return
   pos[last] = lastY; clean(); clean = () => {}
   const h = location.hash.slice(1) || 'home', [v, ...a] = h.split('/'), f = V[v] ? v : 'home'
-  tab.hidden = f === 'view'; tab.querySelectorAll('a').forEach(e => e.classList.toggle('on', e.hash === '#' + f)); last = h
+  tab.hidden = f === 'view' || f === 'learn'; tab.querySelectorAll('a').forEach(e => e.classList.toggle('on', e.hash === '#' + (f === 'word' ? 'words' : f))); last = h
   if (f !== 'view') scrollTo(0, 0)
   if (!V[f](...a)) scrollTo(0, back ? pos[h] || 0 : 0)
   back = false; lastY = scrollY
