@@ -10,7 +10,8 @@ const done = () => get('done', {})
 // ---- 解密 ----
 const imp = raw => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt'])
 async function load(path, opt) {
-  const r = await fetch(path, opt); if (!r.ok) throw Error('http ' + r.status)
+  const p = path === 'data.bin' && window.D0; window.D0 = path === 'data.bin' ? 0 : window.D0 // index.html 里已提前开始下载
+  const r = await (p || fetch(path, opt)); if (!r.ok) throw Error('http ' + r.status)
   const b = await r.arrayBuffer(); return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12))
 }
 // 图片加载：同时最多 4 张；4 秒没有动静就同时试下一条线路，12 秒没有动静才放弃，网慢但还在下载时不会中断。离开页面会取消没下完的。
@@ -142,7 +143,7 @@ function route() {
   if (!X) return
   pos[last] = lastY; clean(); clean = () => {}; nav.abort(); nav = new AbortController()
   const h = location.hash.slice(1) || 'home', [v, ...a] = h.split('/'), f = V[v] ? v : 'home'
-  tab.hidden = f === 'view' || f === 'learn' || f === 'hear'; last = h
+  tab.hidden = f === 'view' || f === 'learn' || f === 'hear'; last = h; news()
   if (f !== 'view') scrollTo(0, 0)
   // 来路：返回按钮一律回到来时的页面和位置
   const k = trail.indexOf(h), y = k >= 0 && trail.length > k + 1 || back ? pos[h] || 0 : 0
@@ -165,4 +166,27 @@ addEventListener('hashchange', route); history.scrollRestoration = 'manual'
   if (!LS.g9key) return lock()
   try { key = await imp(b64(LS.g9key)); await loadIndex(); route() } catch (e) { if (e.name === 'OperationError') { delete LS.g9key; lock('密码已更换，请重新输入。') } else $.innerHTML = '<div class="lock"><h1>没有连上网络</h1>请检查网络后刷新页面。</div>' }
 })()
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {})
+// ---- 新版提示：新内容在后台下载好以后才出现；看资料和练习时不打扰 ----
+let reg, fresh = false, going = false
+function news() {
+  let e = document.getElementById('news')
+  if (!fresh) return
+  if (!e) { e = document.createElement('button'); e.id = 'news'; e.textContent = '有新内容，点按刷新'; e.onclick = renew; document.body.append(e) }
+  e.hidden = tab.hidden
+}
+function renew() { going = true; if (reg.waiting) { reg.waiting.postMessage('use'); setTimeout(() => location.reload(), 3000) } else location.reload() }
+if ('serviceWorker' in navigator) (async () => {
+  const sw = navigator.serviceWorker, had = !!sw.controller
+  sw.addEventListener('controllerchange', () => { if (going) location.reload() })
+  // 后台已换成新版而这一页还是旧的：刚打开就直接刷新，用了一会儿的只显示按钮
+  sw.addEventListener('message', e => { if (e.data !== 'new' || going) return; if (performance.now() < 5000) { going = true; location.reload() } else { fresh = true; news() } }); sw.startMessages()
+  reg = await sw.getRegistration() // 先看已下载好的，不等网络
+  if (reg && reg.waiting && had) { // 上次打开时已下载好，这次直接换上；万一没换成，改为显示按钮，不反复刷新
+    if (Date.now() - (+sessionStorage.renewed || 0) > 6e4) { sessionStorage.renewed = Date.now(); return renew() }
+    fresh = true; news()
+  }
+  reg = await sw.register('sw.js', { updateViaCache: 'none' })
+  const watch = w => w && w.addEventListener('statechange', () => { if (w.state === 'installed' && reg.waiting === w && sw.controller) setTimeout(() => { if (reg.waiting === w) { fresh = true; news() } }, 500) })
+  watch(reg.installing); reg.addEventListener('updatefound', () => watch(reg.installing))
+  let t = Date.now(); document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - t > 6e5) { t = Date.now(); reg.update().catch(() => {}) } })
+})().catch(() => {})
