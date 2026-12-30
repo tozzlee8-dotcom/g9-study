@@ -56,11 +56,11 @@ h1{font-size:23px;font-weight:600;line-height:1.35;margin:4px 0 8px;text-wrap:ba
 .pl{position:fixed;left:0;right:0;bottom:0;z-index:10;background:#fff;border-top:1px solid #e3e6e1;padding:10px 16px calc(10px + env(safe-area-inset-bottom))}.plr{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px;max-width:560px;margin:0 auto}.plr.sm{grid-template-columns:1fr 1fr 1fr;margin-top:8px}.plr button{min-height:46px;border-radius:10px;background:#dfece6;color:#16624f;font-weight:500}.plr .pp{background:#16624f;color:#fff}.sm button[aria-pressed=true]{background:#16624f;color:#fff}
 .wrap>.back{position:sticky;top:0;z-index:5;background:#f4f5f2;display:block!important;margin:0 -16px;padding:0 16px}
 #news{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom));z-index:19;background:#16624f;color:#fff;border:0;border-radius:22px;padding:12px 20px;min-height:44px;font:inherit;font-weight:600;white-space:nowrap}#news[hidden]{display:none}
-</style><script>window.G9={"r":"r-bb3f250f649b","h":{"data.bin":"21dbfbad1ed22a9d5b4e1d42dd4fb68ec93aa879065fcbfb7a1a0ab082aed132","words.bin":"fb0e5af91ab6f855e0deaf9de7f035457773bad032f435c0b9d8b913496e94f5","listen.bin":"662c49e52afd7d78dff382cf35e2c45f03bb75d2a6d1c90f0809745a95cb2f68"},"k":{"salt":"8jH/t8/xy1FmgrA2bjWI6A==","iter":600000},"m":["https://cdn.jsdelivr.net/gh/tozzlee8-dotcom/g9-study@r-bb3f250f649b/","https://raw.githubusercontent.com/tozzlee8-dotcom/g9-study/r-bb3f250f649b/"]}</script></head>
+</style><script>window.G9={"r":"r-cb6b86aede14","h":{"data.bin":"21dbfbad1ed22a9d5b4e1d42dd4fb68ec93aa879065fcbfb7a1a0ab082aed132","words.bin":"fb0e5af91ab6f855e0deaf9de7f035457773bad032f435c0b9d8b913496e94f5","listen.bin":"662c49e52afd7d78dff382cf35e2c45f03bb75d2a6d1c90f0809745a95cb2f68","data.z.bin":"d413f62b8d7ae242c380fd2294cdd26d52edb3063a8d8db16c8b0f48bed24910","words.z.bin":"5bb7d3e83fca09c5350fefa6ce7aa234ceceb1de9b2344f3f5f62bd402996ff9","listen.z.bin":"fbacfc404be94677d92de60a426fb4913febed26bf0729e92b3bd3fa4247abb6"},"k":{"salt":"8jH/t8/xy1FmgrA2bjWI6A==","iter":600000},"m":["https://testingcf.jsdelivr.net/gh/tozzlee8-dotcom/g9-study@r-cb6b86aede14/","https://cdn.jsdmirror.com/gh/tozzlee8-dotcom/g9-study@r-cb6b86aede14/","https://cdn.jsdelivr.net/gh/tozzlee8-dotcom/g9-study@r-cb6b86aede14/","https://raw.githubusercontent.com/tozzlee8-dotcom/g9-study/r-cb6b86aede14/"]}</script></head>
 <body><main id="app"></main><nav id="tab" hidden><a href="#home">按日期</a><a href="#subject">按科目</a><a href="#tasks">作业</a><a href="#words">单词</a><a href="#listen">听力</a></nav><script>// 背单词：每天 20 个（先复习到期的旧词，剩下的学新词），每 5 个一组：学 → 听 → 说。进度只存在这台设备。
 const GAP = [1, 4, 14], MAXOLD = 15
 let WL, WM, snd = 0
-async function words() { if (!WL) { WL = JSON.parse(new TextDecoder().decode(await load('words.bin'))); WM = new Map(WL.map(x => [x.w, x])) } return WL }
+async function words() { if (!WL) { WL = await load('words'); WM = new Map(WL.map(x => [x.w, x])) } return WL }
 const ymd = (n = 0) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 const shuf = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]] } return a }
 
@@ -151,8 +151,7 @@ function wire(x) {
   const r = document.getElementById('rec'); if (r) r.onclick = () => record(r, document.getElementById('play'))
 }
 const quit = () => { hush(); recStop() }
-const wait_ = t => { $.innerHTML = `<div class="wrap muted">正在加载${t}…</div>` }
-const guard = f => async function (...a) { const h = location.hash; if (!WL) wait_('单词'); try { await words() } catch (e) { if (location.hash !== h) return; $.innerHTML = `<div class="wrap">单词没有加载出来（${why(e)}）。<button class="btn" onclick="route()">重试</button></div>`; return } if (location.hash === h) f(...a) }
+const guard = f => async function (...a) { const h = location.hash; if (!WL) waiting('单词'); try { await words() } catch (e) { if (location.hash !== h) return; $.innerHTML = `<div class="wrap">单词没有加载出来（${why(e)}）。<button class="btn" onclick="route()">重试</button></div>`; return } if (location.hash === h) f(...a) }
 
 const W = {
   words: guard(() => {
@@ -207,10 +206,10 @@ const W = {
 }
 </script><script>// 整篇听力：一篇一个完整音频，按句高亮；可整篇循环、单句重复、调速、显示或隐藏英文和中文，最后有小题。
 let HL
-async function lessons() { await words(); if (!HL) HL = JSON.parse(new TextDecoder().decode(await load('listen.bin'))); return HL }
+async function lessons() { await words(); if (!HL) HL = await load('listen'); return HL }
 const heard = () => get('heard', {}) // { 编号: { n: 完整听过几遍, q: 答对几题 } }
 const lset = () => ({ r: 1, en: true, zh: false, loop: false, ...get('lset', {}) })
-const hguard = f => async function (...a) { const h = location.hash; if (!HL) wait_('听力'); try { await lessons() } catch (e) { if (location.hash !== h) return; $.innerHTML = `<div class="wrap">听力没有加载出来（${why(e)}）。<button class="btn" onclick="route()">重试</button></div>`; return } if (location.hash === h) f(...a) }
+const hguard = f => async function (...a) { const h = location.hash; if (!HL) waiting('听力'); try { await lessons() } catch (e) { if (location.hash !== h) return; $.innerHTML = `<div class="wrap">听力没有加载出来（${why(e)}）。<button class="btn" onclick="route()">重试</button></div>`; return } if (location.hash === h) f(...a) }
 const hpos = {} // 各篇听到第几句，看完单词回来时接着听
 const mmss = t => `${t / 60 | 0}:${String(t % 60 | 0).padStart(2, '0')}`
 const L = {
@@ -321,7 +320,13 @@ async function race(path, sig) {
     throw e
   }
 }
-const load = path => race(path, new AbortController().signal)
+// 目录、单词、听力有压缩版（小一半以上）；太旧的系统不能解压，用没压缩的
+const ZIP = 'DecompressionStream' in window && !!REL.h['words.z.bin']
+async function load(name) {
+  const b = await race(name + (ZIP ? '.z.bin' : '.bin'), new AbortController().signal)
+  return ZIP ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).json() : JSON.parse(new TextDecoder().decode(b))
+}
+const waiting = (t, h = location.hash) => { $.innerHTML = `<div class="wrap muted" id="wait">正在加载${t}…</div>`; const e = document.getElementById('wait'); setTimeout(() => { if (e.isConnected) e.textContent = `正在加载${t}…网络有点慢，正在换线路，请不要关掉页面。` }, 5000) }
 const why = e => e.name === 'AbortError' ? '网络太慢' : e.name === 'OperationError' ? '文件不完整' : /^http/.test(e.message) ? e.message : navigator.onLine ? '连不上服务器' : '没有联网'
 // 同一文件只下载一次；上一页取消掉的会重新下载
 const once = (map, k, f) => {
@@ -333,7 +338,7 @@ const blobs = new Map(), pic = (h, n) => once(blobs, h + '/' + n, s => race(`img
 const trs = new Map(), trans = h => once(trs, h, s => race(`tr/${h}.bin?r=${REL.r}`, s).then(b => JSON.parse(new TextDecoder().decode(b))))
 const zhHtml = s => s.split('\n').filter(Boolean).map(l => l.startsWith('## ') ? `<h3>${esc(l.slice(3))}</h3>` : l.startsWith('# ') ? `<h2>${esc(l.slice(2))}</h2>` : `<p>${esc(l)}</p>`).join('')
 async function loadIndex() {
-  X = JSON.parse(new TextDecoder().decode(await load('data.bin')))
+  X = await load('data')
   X.subjects.forEach(s => { sub[s.id] = s }); X.posts.forEach(p => { p.D = day(p.d) })
 }
 async function unlock(pw) {
@@ -444,7 +449,7 @@ addEventListener('hashchange', route); history.scrollRestoration = 'manual'
 ;(async () => {
   if (!window.crypto || !crypto.subtle) { $.innerHTML = '<div class="lock"><h1>打不开</h1>请使用 https 开头的链接。</div>'; return }
   if (!LS.g9key) return lock()
-  try { key = await imp(b64(LS.g9key)); await loadIndex(); route() } catch (e) { if (e.name === 'OperationError') { delete LS.g9key; lock('密码已更换，请重新输入。') } else $.innerHTML = '<div class="lock"><h1>没有连上网络</h1>请检查网络后刷新页面。</div>' }
+  waiting('目录'); try { key = await imp(b64(LS.g9key)); await loadIndex(); route() } catch (e) { if (e.name === 'OperationError') { delete LS.g9key; lock('密码已更换，请重新输入。') } else $.innerHTML = '<div class="lock"><h1>没有连上网络</h1>请检查网络后刷新页面。</div>' }
 })()
 // ---- 新版提示：新内容在后台下载好以后才出现；看资料和练习时不打扰 ----
 let reg, fresh = false, going = false

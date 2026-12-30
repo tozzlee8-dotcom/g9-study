@@ -56,7 +56,13 @@ async function race(path, sig) {
     throw e
   }
 }
-const load = path => race(path, new AbortController().signal)
+// 目录、单词、听力有压缩版（小一半以上）；太旧的系统不能解压，用没压缩的
+const ZIP = 'DecompressionStream' in window && !!REL.h['words.z.bin']
+async function load(name) {
+  const b = await race(name + (ZIP ? '.z.bin' : '.bin'), new AbortController().signal)
+  return ZIP ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).json() : JSON.parse(new TextDecoder().decode(b))
+}
+const waiting = (t, h = location.hash) => { $.innerHTML = `<div class="wrap muted" id="wait">正在加载${t}…</div>`; const e = document.getElementById('wait'); setTimeout(() => { if (e.isConnected) e.textContent = `正在加载${t}…网络有点慢，正在换线路，请不要关掉页面。` }, 5000) }
 const why = e => e.name === 'AbortError' ? '网络太慢' : e.name === 'OperationError' ? '文件不完整' : /^http/.test(e.message) ? e.message : navigator.onLine ? '连不上服务器' : '没有联网'
 // 同一文件只下载一次；上一页取消掉的会重新下载
 const once = (map, k, f) => {
@@ -68,7 +74,7 @@ const blobs = new Map(), pic = (h, n) => once(blobs, h + '/' + n, s => race(`img
 const trs = new Map(), trans = h => once(trs, h, s => race(`tr/${h}.bin?r=${REL.r}`, s).then(b => JSON.parse(new TextDecoder().decode(b))))
 const zhHtml = s => s.split('\n').filter(Boolean).map(l => l.startsWith('## ') ? `<h3>${esc(l.slice(3))}</h3>` : l.startsWith('# ') ? `<h2>${esc(l.slice(2))}</h2>` : `<p>${esc(l)}</p>`).join('')
 async function loadIndex() {
-  X = JSON.parse(new TextDecoder().decode(await load('data.bin')))
+  X = await load('data')
   X.subjects.forEach(s => { sub[s.id] = s }); X.posts.forEach(p => { p.D = day(p.d) })
 }
 async function unlock(pw) {
@@ -179,7 +185,7 @@ addEventListener('hashchange', route); history.scrollRestoration = 'manual'
 ;(async () => {
   if (!window.crypto || !crypto.subtle) { $.innerHTML = '<div class="lock"><h1>打不开</h1>请使用 https 开头的链接。</div>'; return }
   if (!LS.g9key) return lock()
-  try { key = await imp(b64(LS.g9key)); await loadIndex(); route() } catch (e) { if (e.name === 'OperationError') { delete LS.g9key; lock('密码已更换，请重新输入。') } else $.innerHTML = '<div class="lock"><h1>没有连上网络</h1>请检查网络后刷新页面。</div>' }
+  waiting('目录'); try { key = await imp(b64(LS.g9key)); await loadIndex(); route() } catch (e) { if (e.name === 'OperationError') { delete LS.g9key; lock('密码已更换，请重新输入。') } else $.innerHTML = '<div class="lock"><h1>没有连上网络</h1>请检查网络后刷新页面。</div>' }
 })()
 // ---- 新版提示：新内容在后台下载好以后才出现；看资料和练习时不打扰 ----
 let reg, fresh = false, going = false
