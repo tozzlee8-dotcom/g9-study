@@ -1,7 +1,7 @@
 // 背单词：每天 20 个（先复习到期的旧词，剩下的学新词），每 5 个一组：学 → 听 → 说。进度只存在这台设备。
 const GAP = [1, 4, 14], MAXOLD = 15
 let WL, WM, snd = 0
-async function words() { if (!WL) { WL = JSON.parse(new TextDecoder().decode(await load('words.bin', { cache: 'no-cache' }))); WM = new Map(WL.map(x => [x.w, x])) } return WL }
+async function words() { if (!WL) { WL = JSON.parse(new TextDecoder().decode(await load('words.bin'))); WM = new Map(WL.map(x => [x.w, x])) } return WL }
 const ymd = (n = 0) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 const shuf = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]] } return a }
 
@@ -12,7 +12,7 @@ AU.preservesPitch = AU.webkitPreservesPitch = true
 // iPhone 要求先由点按启动播放：第一次点按时放一段无声
 addEventListener('click', () => { if (!AU.src) { AU.src = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA=='; AU.play().catch(() => {}) } }, { capture: true, once: true })
 const wset = () => ({ v: 'f', n: 20, ...get('wset', {}) })
-const packs = new Map(), pack = w => { const id = WM.get(w).a[wset().v]; if (!id) return Promise.reject(Error('no audio')); return once(packs, id, s => loadImg(`au/${id}.bin`, s).then(b => {
+const packs = new Map(), pack = w => { const id = WM.get(w).a[wset().v]; if (!id) return Promise.reject(Error('no audio')); return once(packs, id, s => race(`au/${id}.bin`, s).then(b => {
   const n = new DataView(b).getUint32(0), len = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); let at = 4 + n
   return len.map(l => URL.createObjectURL(new Blob([b.slice(at, at += l)], { type: 'audio/mpeg' })))
 })) }
@@ -92,7 +92,8 @@ function wire(x) {
   const r = document.getElementById('rec'); if (r) r.onclick = () => record(r, document.getElementById('play'))
 }
 const quit = () => { hush(); recStop() }
-const guard = f => async function (...a) { const h = location.hash; try { await words() } catch (e) { $.innerHTML = `<div class="wrap">单词没有加载出来（${why(e)}）。<button class="btn" onclick="route()">重试</button></div>`; return } if (location.hash === h) f(...a) }
+const wait_ = t => { $.innerHTML = `<div class="wrap muted">正在加载${t}…</div>` }
+const guard = f => async function (...a) { const h = location.hash; if (!WL) wait_('单词'); try { await words() } catch (e) { if (location.hash !== h) return; $.innerHTML = `<div class="wrap">单词没有加载出来（${why(e)}）。<button class="btn" onclick="route()">重试</button></div>`; return } if (location.hash === h) f(...a) }
 
 const W = {
   words: guard(() => {

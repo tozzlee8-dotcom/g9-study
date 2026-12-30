@@ -1,5 +1,473 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>G9 学习资料</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#f4f5f2"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="G9 学习">
-<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><link rel="stylesheet" href="style.css"><script>D0=fetch("data.bin",{cache:"no-cache"});D0.catch(function(){})</script></head>
-<body><main id="app"></main><nav id="tab" hidden><a href="#home">按日期</a><a href="#subject">按科目</a><a href="#tasks">作业</a><a href="#words">单词</a><a href="#listen">听力</a></nav><script src="words.js"></script><script src="listen.js"></script><script src="app.js"></script></body></html>
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><style>*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#f4f5f2;color:#1d2420;font:16px/1.55 -apple-system,"PingFang SC","Helvetica Neue",sans-serif;padding-top:env(safe-area-inset-top)}
+a{color:inherit;text-decoration:none}button{font:inherit;border:0;cursor:pointer;-webkit-appearance:none}
+:focus-visible{outline:3px solid #16624f;outline-offset:2px}
+.wrap{padding:16px 16px 96px}.muted{color:#5f6762;font-size:14px}
+.item{display:flex;align-items:flex-start;background:#fff;border-radius:10px;padding:13px 14px;margin-bottom:8px}.item:active,.mat:active,.s:active{background:#ebeee9}
+.grow{flex:1;min-width:0}.item-t{font-weight:500;line-height:1.45;overflow-wrap:anywhere}.item-m{font-size:13px;color:#5f6762;margin-top:3px}.item-m span{margin-right:12px}
+.done .item-t{color:#6d746f}.st{flex:none;margin-left:10px;font-size:13px;line-height:23px;color:#5f6762}.late{color:#b3261e}.ok{color:#16624f}
+#tab{position:fixed;bottom:0;left:0;right:0;z-index:9;display:flex;background:#fff;border-top:1px solid #dde1db;padding-bottom:env(safe-area-inset-bottom)}#tab[hidden]{display:none}
+#tab a{flex:1;text-align:center;line-height:50px;font-size:15px;color:#5f6762}#tab a.on{color:#16624f;font-weight:600}
+.subs{position:sticky;top:0;z-index:5;background:#fff;display:flex;overflow-x:auto;scrollbar-width:none}.subs::-webkit-scrollbar{display:none}
+.subs a{flex:none;padding:0 14px;line-height:48px;font-size:15px;color:#4a524d}.subs a.on{color:#16624f;font-weight:600;box-shadow:inset 0 -3px 0 #16624f}
+.line{padding:14px 16px 96px}.sum{margin:2px 0 14px}.resume{background:#dfece6;margin-bottom:14px}
+.day{margin-bottom:18px}h2{font-size:15px;font-weight:600;margin:0 0 8px}
+.s{display:block;background:#fff;border-radius:10px;padding:14px;margin-bottom:8px}.row{display:flex;justify-content:space-between;align-items:baseline}
+.s-t{font-size:18px;font-weight:600}.bar{height:4px;border-radius:2px;background:#e1e5df;margin-top:10px;overflow:hidden}.bar i{display:block;height:4px}
+.has .list{display:none}.back{display:inline-block;color:#16624f;line-height:44px}
+h1{font-size:23px;font-weight:600;line-height:1.35;margin:4px 0 8px;text-wrap:balance}
+.unit{margin-bottom:24px}.unit h2,.g h2{font-size:17px}.g{margin-bottom:26px}.g p{margin:-6px 0 8px}
+.kind{font-size:15px;font-weight:600}.due{margin-top:4px;font-size:15px;font-weight:500}.cols{margin-top:18px}
+.lab{font-size:14px;font-weight:600;color:#5f6762;margin-bottom:6px}.tip{background:#dfece6;border-radius:10px;padding:14px;margin-bottom:16px}
+.orig{margin-bottom:20px}.orig div:last-child{white-space:pre-line;overflow-wrap:anywhere}.orig a{color:#16624f;text-decoration:underline}
+.mat{display:flex;align-items:center;background:#fff;border-radius:10px;padding:10px;margin-bottom:8px}.th{flex:none;width:64px;height:64px;border-radius:6px;background:#e6e9e4;margin-right:12px;object-fit:cover;object-position:top}
+.m-n{line-height:1.4;overflow-wrap:anywhere}
+.btn{display:block;width:100%;max-width:420px;margin:24px auto;min-height:48px;border-radius:10px;background:#16624f;color:#fff;font-size:17px;font-weight:500}.btn.off{background:#dfece6;color:#16624f}
+.nb{display:flex;justify-content:space-between;border-top:1px solid #dde1db;padding-top:14px;font-size:15px}.nb a{width:47%}.nb a:last-child{text-align:right;margin-left:auto}
+.vh{position:sticky;top:0;z-index:5;background:#f4f5f2;padding:0 16px;display:flex;gap:12px;align-items:center}.vh b{flex:1;min-width:0;font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v{margin:0 auto;padding-bottom:70px}.pg{background:#fff;margin-bottom:10px;display:flex;align-items:center;justify-content:center;color:#5f6762}.pg img{width:100%;height:100%;display:block}
+@supports not (aspect-ratio:1/1){.pg{min-height:60vh}.pg img{height:auto}}.pg button{background:none;color:#16624f;padding:20px}
+.lock{max-width:360px;margin:0 auto;padding:18vh 24px}.lock input{width:100%;font-size:18px;padding:12px 14px;border:1px solid #aab2ac;border-radius:10px;background:#fff;color:inherit;margin:16px 0 4px}.lock .btn{margin:14px 0}.err{color:#b3261e;min-height:25px}
+@media(min-width:700px){.wrap{padding:24px 28px 110px;max-width:1120px;margin:0 auto}
+.home{display:flex;max-width:1120px;margin:0 auto}.subs{flex:none;width:170px;display:block;background:none;align-self:flex-start;padding:20px 0 0 16px}.subs a{display:block;border-radius:8px;line-height:44px}.subs a.on{box-shadow:none;background:#dfece6}
+.line{flex:1;min-width:0;padding:24px 28px 110px 24px}.day{display:flex}.day h2{flex:none;width:118px;padding-top:12px}.day>div{flex:1;min-width:0}
+.two{display:flex}.two .list,.has .list{display:block;flex:none;width:250px;margin-right:28px}.two .detail{flex:1;min-width:0}.two .back{display:none}.s.on{background:#dfece6}.s.on .bar{background:#c3d5cc}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.grid .item{margin:0}h1{font-size:28px}.cols{display:flex}.cols>div{flex:1;min-width:0}.cols>div+div{margin-left:32px}}
+.zb{flex:none;font-size:14px;padding:6px 12px;border:1px solid #16624f;border-radius:16px;background:none;color:#16624f;min-height:34px}.zb.on{background:#16624f;color:#fff}.zh{background:#fff;margin:-10px 0 10px;border-top:2px solid #16624f;padding:14px 18px 18px;font-size:17px;line-height:1.7}.zh h2{font-size:19px;margin:16px 0 4px}.zh h3{font-size:17px;margin:12px 0 2px}.zh p{margin:0 0 8px}
+
+.ws{max-width:680px}.wc{background:#fff;border-radius:10px;padding:16px;margin-bottom:12px}.wc p{margin:6px 0}.wh{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px}.wh h1{font-size:32px;margin:0}.wz{font-size:18px;margin-top:2px}.big{font-size:22px;font-weight:600}
+.en{font-size:19px;line-height:1.7}.en mark{background:#dfece6;color:#0f4a3b;font-weight:600;border-radius:4px;padding:0 3px}.en u{text-decoration:none;color:#5f6762}.sen{cursor:pointer;border-radius:4px}.say{background:#fbeeb8}
+.au{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.au button,.opt button{min-height:44px;padding:0 16px;border-radius:10px;background:#dfece6;color:#16624f;font-weight:500}.au button.on{background:#b3261e;color:#fff}.au [hidden]{display:none}
+.src{display:block;margin-top:12px;color:#16624f;text-decoration:underline;font-size:14px;overflow-wrap:anywhere}
+.btn.go{display:flex;align-items:center;justify-content:center;margin:16px auto 8px}.wk{display:flex;justify-content:space-between;max-width:420px;margin:16px auto 0}.wk span{width:36px;line-height:36px;text-align:center;border-radius:18px;color:#5f6762}.wk .y{background:#16624f;color:#fff}.wk .t{box-shadow:0 0 0 2px #16624f}
+.opt{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px}.opt span{width:44px}.opt [aria-pressed=true]{background:#16624f;color:#fff}
+.wl{display:flex;align-items:center;gap:12px;background:#fff;border-radius:10px;padding:8px 14px 8px 8px;margin-bottom:6px}.wl button{flex:none;width:44px;height:44px;border-radius:10px;background:#dfece6;color:#16624f}.wl a{flex:1;min-width:0}.wl b{display:block;font-size:18px;font-weight:600;line-height:1.3}
+.ans{display:grid;gap:8px}.ans button{min-height:54px;padding:10px 16px;border-radius:10px;background:#fff;color:inherit;text-align:left;font-size:17px;border:2px solid transparent}.ans .yes{border-color:#16624f;background:#dfece6}.ans .no{border-color:#b3261e}.ans+div{margin-top:12px}.two2{grid-template-columns:1fr 1fr}.two2 button{text-align:center;color:#16624f;font-weight:500}
+.bar.top{margin:0;border-radius:0}#tip{position:fixed;left:16px;right:16px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:20;background:#1d2420;color:#fff;border-radius:10px;padding:12px 16px;max-width:480px;margin:0 auto}#tip[hidden]{display:none}
+.wc .tz{margin-top:8px;padding-top:8px;border-top:1px solid #e3e6e1;line-height:1.7}
+.opt select{min-height:44px;padding:0 12px;border-radius:10px;border:0;background:#dfece6;color:#16624f;font:inherit;font-weight:500}
+.wg summary{display:flex;justify-content:space-between;align-items:center;min-height:52px;padding:0 16px;margin-bottom:6px;background:#fff;border-radius:10px;font-size:18px;font-weight:600;cursor:pointer;list-style:none}.wg summary::-webkit-details-marker{display:none}.wg summary .muted{font-weight:400}
+.hl{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border-radius:10px;padding:12px 16px;margin-bottom:6px;min-height:56px}.hl b{display:block;font-size:17px;font-weight:600;line-height:1.35}.hl>span{flex:none}.lv{margin:0 0 16px}
+.hear{padding-bottom:170px}.hear h1{font-size:24px}.hear .opt{margin:0 0 12px}.sl{padding:8px}.ln{padding:6px 8px;border-radius:8px;cursor:pointer}.wc .ln p{margin:0}.ln.now{background:#fbeeb8}.tz2{color:#4f5853;line-height:1.6}.noen .en,.nozh .tz2,.hid{display:none}.noen.nozh .ln{display:none}.noen.nozh .hid{display:block;padding:24px 8px;text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.chips a{min-height:40px;display:flex;align-items:center;padding:0 14px;border-radius:10px;background:#dfece6;color:#16624f}
+.pl{position:fixed;left:0;right:0;bottom:0;z-index:10;background:#fff;border-top:1px solid #e3e6e1;padding:10px 16px calc(10px + env(safe-area-inset-bottom))}.plr{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px;max-width:560px;margin:0 auto}.plr.sm{grid-template-columns:1fr 1fr 1fr;margin-top:8px}.plr button{min-height:46px;border-radius:10px;background:#dfece6;color:#16624f;font-weight:500}.plr .pp{background:#16624f;color:#fff}.sm button[aria-pressed=true]{background:#16624f;color:#fff}
+.wrap>.back{position:sticky;top:0;z-index:5;background:#f4f5f2;display:block!important;margin:0 -16px;padding:0 16px}
+#news{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom));z-index:19;background:#16624f;color:#fff;border:0;border-radius:22px;padding:12px 20px;min-height:44px;font:inherit;font-weight:600;white-space:nowrap}#news[hidden]{display:none}
+</style><script>window.G9={"r":"r-bb3f250f649b","h":{"data.bin":"21dbfbad1ed22a9d5b4e1d42dd4fb68ec93aa879065fcbfb7a1a0ab082aed132","words.bin":"fb0e5af91ab6f855e0deaf9de7f035457773bad032f435c0b9d8b913496e94f5","listen.bin":"662c49e52afd7d78dff382cf35e2c45f03bb75d2a6d1c90f0809745a95cb2f68"},"k":{"salt":"8jH/t8/xy1FmgrA2bjWI6A==","iter":600000},"m":["https://cdn.jsdelivr.net/gh/tozzlee8-dotcom/g9-study@r-bb3f250f649b/","https://raw.githubusercontent.com/tozzlee8-dotcom/g9-study/r-bb3f250f649b/"]}</script></head>
+<body><main id="app"></main><nav id="tab" hidden><a href="#home">按日期</a><a href="#subject">按科目</a><a href="#tasks">作业</a><a href="#words">单词</a><a href="#listen">听力</a></nav><script>// 背单词：每天 20 个（先复习到期的旧词，剩下的学新词），每 5 个一组：学 → 听 → 说。进度只存在这台设备。
+const GAP = [1, 4, 14], MAXOLD = 15
+let WL, WM, snd = 0
+async function words() { if (!WL) { WL = JSON.parse(new TextDecoder().decode(await load('words.bin'))); WM = new Map(WL.map(x => [x.w, x])) } return WL }
+const ymd = (n = 0) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+const shuf = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]] } return a }
+
+// ---- 发音：每个词一个加密的声音包（单词、课堂句子、原文每句），女声和男声各一份；加载不出来时改用设备自带的英语语音 ----
+const TTS = 'speechSynthesis' in window, AU = new Audio(), VO = [['f', '女声'], ['m', '男声']]
+if (TTS) speechSynthesis.getVoices()
+AU.preservesPitch = AU.webkitPreservesPitch = true
+// iPhone 要求先由点按启动播放：第一次点按时放一段无声
+addEventListener('click', () => { if (!AU.src) { AU.src = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA=='; AU.play().catch(() => {}) } }, { capture: true, once: true })
+const wset = () => ({ v: 'f', n: 20, ...get('wset', {}) })
+const packs = new Map(), pack = w => { const id = WM.get(w).a[wset().v]; if (!id) return Promise.reject(Error('no audio')); return once(packs, id, s => race(`au/${id}.bin`, s).then(b => {
+  const n = new DataView(b).getUint32(0), len = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); let at = 4 + n
+  return len.map(l => URL.createObjectURL(new Blob([b.slice(at, at += l)], { type: 'audio/mpeg' })))
+})) }
+const warm = w => { if (w) pack(w).catch(() => {}) }
+function hush() { snd++; AU.onended = AU.onerror = null; AU.pause(); if (TTS) speechSynthesis.cancel(); document.querySelectorAll('.say').forEach(e => e.classList.remove('say')) }
+// what: w 单词，q 课堂句子，e 原文（n 为第几句，不填就读整段）
+function speak(w, what = 'w', slow, el, n) {
+  hush(); const id = snd, x = WM.get(w), ks = what === 'e' ? (n == null ? x.e.map((_, k) => k) : [n]) : [0], sen = el ? el.querySelectorAll('.sen') : []
+  const on = k => { sen.forEach(e => e.classList.remove('say')); if (sen[k]) sen[k].classList.add('say') }
+  let own = false; const device = () => { if (id !== snd || own) return; own = true; robot(id, ks.map(k => what === 'w' ? w : what === 'q' ? x.q : x.e[k]), ks, slow, on) }
+  const t = setTimeout(device, 4000)
+  pack(w).then(c => {
+    clearTimeout(t); if (id !== snd || own) return; own = true
+    const play = j => {
+      if (id !== snd) return; if (j >= ks.length) return on(-1)
+      AU.src = c[what === 'w' ? 0 : what === 'q' ? 1 : 2 + ks[j]]; AU.playbackRate = AU.defaultPlaybackRate = slow ? 0.7 : 1; on(ks[j])
+      AU.onended = () => play(j + 1); AU.play().catch(e => { if (id === snd && e.name !== 'AbortError') { on(-1); tip(e.name === 'NotAllowedError' ? '点一下“听”就能播放。' : '没有发出声音，请再点一次。') } })
+    }
+    play(0)
+  }, () => { clearTimeout(t); device() })
+}
+function robot(id, texts, ks, slow, on) {
+  if (!TTS) return tip('声音没有加载出来，请检查网络。')
+  const v = speechSynthesis.getVoices().filter(v => /^en[-_]US/.test(v.lang)), best = v.find(v => /samantha|google us/i.test(v.name)) || v[0]
+  texts.forEach((t, j) => {
+    const u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; if (best) u.voice = best; u.rate = slow ? 0.55 : 0.9
+    u.onstart = () => { if (id === snd) on(ks[j]) }; u.onend = () => { if (id === snd && j === texts.length - 1) on(-1) }
+    u.onerror = e => { if (id === snd && !/interrupted|canceled/.test(e.error)) tip('没有发出声音。请调大音量，再点一次。') }
+    speechSynthesis.speak(u)
+  })
+}
+let tipT; function tip(s) { let e = document.getElementById('tip'); if (!e) { e = document.createElement('div'); e.id = 'tip'; e.setAttribute('role', 'status'); document.body.append(e) } e.textContent = s; e.hidden = false; clearTimeout(tipT); tipT = setTimeout(() => { e.hidden = true }, 4000) }
+
+// ---- 录音：只留在当前页面，不保存也不上传 ----
+let rec, recUrl, recId = 0
+function recStop() { recId++; if (rec && rec.state !== 'inactive') rec.stop(); rec = null; if (recUrl) { URL.revokeObjectURL(recUrl); recUrl = '' } }
+async function record(btn, play) {
+  if (rec && rec.state === 'recording') return rec.stop()
+  if (!navigator.mediaDevices || !window.MediaRecorder) return tip('这个浏览器不能录音，可以直接大声跟读。')
+  hush(); recStop(); play.hidden = true; const id = recId
+  let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: true }) } catch (e) { return tip('没有麦克风权限。可以在浏览器设置里允许，或者直接跟读。') }
+  if (id !== recId) return st.getTracks().forEach(t => t.stop())
+  const r = rec = new MediaRecorder(st), ch = []; const t = setTimeout(() => { if (r.state === 'recording') r.stop() }, 20000)
+  r.ondataavailable = e => ch.push(e.data)
+  r.onstop = () => { clearTimeout(t); st.getTracks().forEach(x => x.stop()); btn.textContent = '重新录音'; btn.classList.remove('on'); if (id !== recId) return; recUrl = URL.createObjectURL(new Blob(ch, { type: r.mimeType })); play.hidden = false; play.onclick = () => { hush(); new Audio(recUrl).play().catch(() => tip('录音没有播放出来，请重录。')) } }
+  r.start(); btn.textContent = '正在录音，点按停止'; btn.classList.add('on')
+}
+
+// ---- 复习安排 ----
+const wk = () => get('wk', {}) // { 单词: { b: 已通过次数, d: 下次复习日, t: 学习日 } }
+const known = r => r && r.b > GAP.length
+function plan(n = wset().n, extra) {
+  const k = wk(), t = ymd(), due = WL.filter(x => k[x.w] && !known(k[x.w]) && k[x.w].d <= t).sort((a, b) => k[a.w].d < k[b.w].d ? -1 : 1), f = wset().f, rest = WL.filter(x => !k[x.w]), fresh = f ? [...rest.filter(x => x.s === f), ...rest.filter(x => x.s !== f)] : rest // 重点科目的新词排在前面
+  const old = due.slice(0, fresh.length ? Math.min(MAXOLD, n) : n), neu = fresh.slice(0, n - old.length); if (old.length + neu.length < n) old.push(...due.slice(old.length, n - neu.length))
+  const all = [...old.map(x => [x.w, 0]), ...neu.map(x => [x.w, 1])], q = []
+  for (let i = 0; i < all.length; i += 5) { const g = all.slice(i, i + 5); g.forEach(([w, f]) => f && q.push(['L', w])); shuf(g).forEach(([w]) => q.push(['H', w])); shuf(g).forEach(([w]) => q.push(['S', w])) }
+  return { d: t, q, at: 0, bad: {}, n: all.length, old: old.length, neu: neu.length, extra: !!extra }
+}
+const today = () => { let p = get('wd'); if (!p || p.d !== ymd() || !p.q.every(([, w]) => WM.has(w))) p = plan(); return p }
+function settle(w, ok) { const k = wk(), r = k[w] || { b: 0, t: ymd() }; r.b = ok ? r.b + 1 : 0; r.d = ymd(ok ? GAP[Math.min(r.b - 1, GAP.length - 1)] : 1); k[w] = r; put('wk', k) }
+
+// ---- 卡片 ----
+// 听力选项：意思相近的词（如 threat 和 threaten）不同时出现
+const mean = x => x.z.replace(/[^、；]*：|（[^）]*）|…/g, '').split(/[、；]/), far = (a, b) => { const m = mean(b); return !mean(a).some(k => m.some(n => k.includes(n) || n.includes(k))) }
+const rx = w => new RegExp(`\\b(${w.endsWith('e') ? w.slice(0, -1) + '(?:e|es|ed|er|ing)?' : w.endsWith('y') ? w.slice(0, -1) + '(?:y|ys|yed|ies|ied|ying)' : w.endsWith('us') ? w + '|' + w.slice(0, -2) + 'i' : w + `(?:s|es|${/[lmnpt]$/.test(w) ? w.slice(-1) + '?' : ''}(?:ed|ing))?`})\\b`, 'gi')
+const sens = (x, hide) => x.e.map((t, n) => { let o = '', at = 0; for (const m of t.matchAll(rx(x.w))) { o += esc(t.slice(at, m.index)) + (hide ? '<u>＿＿＿＿</u>' : `<mark>${esc(m[0])}</mark>`); at = m.index + m[0].length } return `<span class="sen" data-n="${n}">${o + esc(t.slice(at))}</span>` }).join(' ')
+const two = (id, t) => `<div class="au"><button data-a="${id}">${t}</button><button data-a="${id}" data-slow="1">慢速</button></div>`
+const recUI = '<div class="au"><button id="rec">录下我的声音</button><button id="play" hidden>听我的录音</button></div>'
+const card = x => `<div class="wc"><div class="wh"><h1 lang="en">${x.w}</h1><span class="muted">/${x.i}/</span></div><div class="wz">${esc(x.z)}</div>${two('w', '听单词')}</div>
+  <div class="wc"><div class="lab">资料里的原文 <span style="color:${sub[x.s].c}">${sub[x.s].zh}</span></div><p class="en" id="en" lang="en">${sens(x)}</p><p class="tz">${esc(x.ez)}</p>${two('e', '听整段')}
+  <a class="src" href="#view/${x.v}">打开原资料：${esc(x.f)}，第 ${x.v.split('/')[2]} 页</a></div>
+  <div class="wc"><div class="lab">课堂上可以这样说</div><p class="en" lang="en">${esc(x.q)}</p><p class="muted">${esc(x.qz)}</p>${two('q', '听句子')}${recUI}</div>`
+function wire(x) {
+  const box = document.getElementById('en')
+  $.querySelectorAll('[data-a]').forEach(b => { b.onclick = () => { const a = b.dataset.a; speak(x.w, a, b.dataset.slow, a === 'e' ? box : null) } })
+  if (box) box.querySelectorAll('.sen').forEach(s => { s.onclick = () => speak(x.w, 'e', 0, box, +s.dataset.n) })
+  const r = document.getElementById('rec'); if (r) r.onclick = () => record(r, document.getElementById('play'))
+}
+const quit = () => { hush(); recStop() }
+const wait_ = t => { $.innerHTML = `<div class="wrap muted">正在加载${t}…</div>` }
+const guard = f => async function (...a) { const h = location.hash; if (!WL) wait_('单词'); try { await words() } catch (e) { if (location.hash !== h) return; $.innerHTML = `<div class="wrap">单词没有加载出来（${why(e)}）。<button class="btn" onclick="route()">重试</button></div>`; return } if (location.hash === h) f(...a) }
+
+const W = {
+  words: guard(() => {
+    const k = wk(), p = today(), fin = p.at >= p.q.length, s = wset(), got = WL.filter(x => k[x.w]).length, ok = WL.filter(x => known(k[x.w])).length, days = get('wdone', []), open = get('wopen', [])
+    const wkd = (new Date().getDay() + 6) % 7, st = Array.from({ length: 7 }, (_, i) => { const d = ymd(i - wkd); return `<span class="${days.includes(d) ? 'y' : ''}${i === wkd ? ' t' : ''}">${'一二三四五六日'[i]}</span>` }).join('')
+    const next = WL.map(x => k[x.w]).filter(r => r && !known(r)).map(r => r.d).sort()[0]
+    $.innerHTML = `<div class="wrap ws"><h1>单词</h1><div class="wc"><div class="lab">今天</div>${p.n ? `<div class="big">${p.n} 个词</div><p class="muted">复习 ${p.old} 个，新学 ${p.neu} 个。每 5 个一组：先学，再听，最后说。</p>` : `<p>今天没有要复习的词。${next ? `下次复习：${day(next)}` : ''}</p>`}
+    ${p.n ? `<div class="bar"><i style="width:${p.at / p.q.length * 100}%;background:#16624f"></i></div>${fin ? '<p class="ok">今天的单词完成了。</p><button class="btn off" id="more">再练一组</button>' : `<a class="btn go" href="#learn">${p.at ? '继续' : '开始'}</a>`}` : ''}<div class="wk">${st}</div></div>
+    <div class="wc"><div class="lab">进度</div><p>学过 ${got}/${WL.length}，记牢 ${ok}</p><p class="muted">一个词学会后，隔 1 天、4 天、14 天再复习，都答对就算记牢。进度存在这台设备上。</p>
+    <div class="opt"><span>声音</span>${VO.map(([v, t]) => `<button data-vo="${v}" aria-pressed="${s.v === v}">${t}</button>`).join('')}</div><div class="opt"><span>重点</span><select id="fo" aria-label="重点科目"><option value="">各科轮流</option>${X.subjects.filter(u => WL.some(x => x.s === u.id)).map(u => `<option value="${u.id}"${s.f === u.id ? ' selected' : ''}>${u.zh}</option>`).join('')}</select></div><div class="opt"><span>每天</span>${[10, 20, 30].map(v => `<button data-num="${v}" aria-pressed="${s.n === v}">${v} 个</button>`).join('')}</div></div>
+    ${X.subjects.map(u => { const l = WL.filter(x => x.s === u.id); return l.length ? `<details class="g wg" data-g="${u.id}"${open.includes(u.id) ? ' open' : ''}><summary style="color:${u.c}">${u.zh}<span class="muted">${l.filter(x => k[x.w]).length}/${l.length}</span></summary>${l.map(x => `<div class="wl"><button data-w="${x.w}" aria-label="听 ${x.w}">听</button><a href="#word/${x.w}"><b lang="en">${x.w}</b><span class="muted">${esc(x.z)}</span></a>${known(k[x.w]) ? '<span class="ok">记牢</span>' : k[x.w] ? '<span class="muted">学过</span>' : ''}</div>`).join('')}</details>` : '' }).join('')}</div>`
+    clean = quit
+    $.querySelectorAll('[data-g]').forEach(d => { d.ontoggle = () => put('wopen', [...$.querySelectorAll('[data-g][open]')].map(e => e.dataset.g)) })
+    $.querySelectorAll('[data-w]').forEach(b => { b.onclick = () => speak(b.dataset.w) })
+    $.querySelectorAll('[data-vo]').forEach(b => { b.onclick = async () => { put('wset', { ...wset(), v: b.dataset.vo }); await W.words(); speak('explain', 'q') } })
+    $.querySelectorAll('[data-num]').forEach(b => { b.onclick = () => { put('wset', { ...wset(), n: +b.dataset.num }); const p = get('wd'); if (p && p.d === ymd() && !p.at) delete LS.wd; else if (p && p.d === ymd() && p.at < p.q.length) tip('今天已经开始了，明天起按新的数量。'); W.words() } })
+    document.getElementById('fo').onchange = e => { put('wset', { ...wset(), f: e.target.value }); const p = get('wd'); if (p && p.d === ymd() && !p.at) delete LS.wd; else if (p && p.d === ymd() && p.at < p.q.length) tip('今天已经开始了，明天起先学这一科。'); W.words() }
+    const m = document.getElementById('more'); if (m) m.onclick = () => { const p = plan(10, true); if (!p.n) return tip('没有更多要练的词了。'); put('wd', p); go('learn') }
+  }),
+  word: guard(w => { const x = WM.get(w); if (!x) return go('words'); $.innerHTML = `<div class="wrap ws"><a class="back" href="#words">‹ 单词</a>${card(x)}</div>`; clean = quit; wire(x); warm(w) }),
+  learn: guard(() => {
+    const p = today(); if (!p.n) return go('words'); put('wd', p)
+    clean = quit
+    const step = () => {
+      quit(); scrollTo(0, 0)
+      if (p.at >= p.q.length) { const d = get('wdone', []); if (!d.includes(p.d)) put('wdone', [...d, p.d]); const bad = Object.keys(p.bad); $.innerHTML = `<div class="wrap ws"><h1>完成了</h1><p>今天练了 ${p.n} 个词。${bad.length ? '下面这些明天再复习：' : '全部答对。'}</p>${bad.map(w => `<div class="wl"><button data-w="${w}" aria-label="听 ${w}">听</button><a href="#word/${w}"><b lang="en">${w}</b><span class="muted">${esc(WM.get(w).z)}</span></a></div>`).join('')}<a class="btn go" href="#words">回到单词</a></div>`; $.querySelectorAll('[data-w]').forEach(b => { b.onclick = () => speak(b.dataset.w) }); return }
+      const [t, w] = p.q[p.at], x = WM.get(w); warm(w); warm((p.q[p.at + 1] || [])[1]); const next = () => { p.at++; put('wd', p); step() }
+      const head = `<div class="vh"><a class="back" href="#words">‹ 退出</a><b>${{ L: '学新词', H: '听一听', S: '说一说' }[t]}</b><span class="muted">${p.at + 1}/${p.q.length}</span></div><div class="bar top"><i style="width:${p.at / p.q.length * 100}%;background:#16624f"></i></div>`
+      if (t === 'L') { $.innerHTML = `${head}<div class="wrap ws">${card(x)}<button class="btn" id="nx">下一个</button></div>`; wire(x); document.getElementById('nx').onclick = next; speak(w) }
+      if (t === 'H') {
+        const ans = shuf([x, ...shuf(WL.filter(y => y.w !== w && far(y, x) && y.s === x.s)).concat(shuf(WL.filter(y => y.s !== x.s && far(y, x)))).slice(0, 3)])
+        $.innerHTML = `${head}<div class="wrap ws"><div class="wc"><p>听发音，选出意思。</p>${two('w', '再听一遍')}</div><div class="ans">${ans.map(y => `<button data-y="${y.w}">${esc(y.z)}</button>`).join('')}</div><div id="fb" aria-live="polite"></div></div>`; wire(x); speak(w)
+        $.querySelectorAll('[data-y]').forEach(b => { b.onclick = () => {
+          const ok = b.dataset.y === w; if (!ok) { p.bad[w] = 1; b.classList.add('no') }
+          $.querySelectorAll('[data-y]').forEach(c => { c.disabled = true; if (c.dataset.y === w) c.classList.add('yes') })
+          document.getElementById('fb').innerHTML = `<div class="wc"><div class="${ok ? 'ok' : 'late'}">${ok ? '对了' : '答案是'}</div><div class="wh"><h1 lang="en">${w}</h1><span class="muted">/${x.i}/</span></div><p class="en" id="en" lang="en">${sens(x)}</p><p class="tz">${esc(x.ez)}</p>${two('e', '听整段')}</div><button class="btn" id="nx">下一个</button>`
+          wire(x); document.getElementById('nx').onclick = next; if (!ok) speak(w)
+        } })
+      }
+      if (t === 'S') {
+        $.innerHTML = `${head}<div class="wrap ws"><div class="wc"><p>看中文，大声说出英语单词。</p><div class="big">${esc(x.z)}</div><p class="en" lang="en">${sens(x, true)}</p></div><button class="btn" id="sh">看答案并跟读</button></div>`
+        document.getElementById('sh').onclick = () => {
+          $.innerHTML = `${head}<div class="wrap ws"><div class="wc"><div class="wh"><h1 lang="en">${w}</h1><span class="muted">/${x.i}/</span></div><div class="wz">${esc(x.z)}</div>${two('w', '听单词')}</div><div class="wc"><div class="lab">跟读这句，再听听自己的录音</div><p class="en" lang="en">${esc(x.q)}</p><p class="muted">${esc(x.qz)}</p>${two('q', '听句子')}${recUI}</div><p>刚才自己说出这个词了吗？</p><div class="ans two2"><button id="n">还没有</button><button id="y">说出来了</button></div></div>`
+          wire(x); speak(w); scrollTo(0, 0)
+          const end = ok => { if (!ok) p.bad[w] = 1; settle(w, !p.bad[w]); next() }
+          document.getElementById('n').onclick = () => end(false); document.getElementById('y').onclick = () => end(true)
+        }
+      }
+    }
+    step()
+  })
+}
+</script><script>// 整篇听力：一篇一个完整音频，按句高亮；可整篇循环、单句重复、调速、显示或隐藏英文和中文，最后有小题。
+let HL
+async function lessons() { await words(); if (!HL) HL = JSON.parse(new TextDecoder().decode(await load('listen.bin'))); return HL }
+const heard = () => get('heard', {}) // { 编号: { n: 完整听过几遍, q: 答对几题 } }
+const lset = () => ({ r: 1, en: true, zh: false, loop: false, ...get('lset', {}) })
+const hguard = f => async function (...a) { const h = location.hash; if (!HL) wait_('听力'); try { await lessons() } catch (e) { if (location.hash !== h) return; $.innerHTML = `<div class="wrap">听力没有加载出来（${why(e)}）。<button class="btn" onclick="route()">重试</button></div>`; return } if (location.hash === h) f(...a) }
+const hpos = {} // 各篇听到第几句，看完单词回来时接着听
+const mmss = t => `${t / 60 | 0}:${String(t % 60 | 0).padStart(2, '0')}`
+const L = {
+  listen: hguard(() => {
+    const h = heard(), v = wset().v
+    $.innerHTML = `<div class="wrap ws"><h1>听力</h1><p class="muted">像老师讲课一样，每篇讲一个知识点。先不看文字听一遍，再看着英文听，最后跟着读。</p><div class="opt lv"><span>声音</span>${VO.map(([k, t]) => `<button data-vo="${k}" aria-pressed="${v === k}">${t}</button>`).join('')}</div>
+    ${X.subjects.map(u => { const l = HL.filter(x => x.s === u.id); return l.length ? `<section class="g"><h2 style="color:${u.c}">${u.zh}</h2>${l.map(x => `<a class="hl" href="#hear/${x.id}"><div><b lang="en">${esc(x.t)}</b><span class="muted">${esc(x.tz)}</span></div><span class="muted">${h[x.id]?.n ? `听过 ${h[x.id].n} 遍` : x.d ? mmss(x.d[v]) : ''}</span></a>`).join('')}</section>` : '' }).join('')}</div>`
+    $.querySelectorAll('[data-vo]').forEach(b => { b.onclick = () => { put('wset', { ...wset(), v: b.dataset.vo }); L.listen() } })
+  }),
+  hear: hguard(id => {
+    const x = HL.find(y => y.id === id); if (!x) return go('listen')
+    const v = wset().v, T = x.at[v], set = (k, z) => put('lset', { ...lset(), [k]: z }); let cur = hpos[id] || 0, rep = false, want = false, url = '', dead = false
+    const text = x.e.map(e => e[0]).join(' '), key = WL.filter(w => w.s === x.s && rx(w.w).test(text)).slice(0, 10)
+    $.innerHTML = `<div class="vh"><a class="back" href="#listen">‹ 听力</a><b>${esc(x.tz)}</b><span class="muted" id="tm"></span></div><div class="bar top"><i id="pb" style="background:#16624f;width:0"></i></div>
+    <div class="wrap ws hear"><h1 lang="en">${esc(x.t)}</h1><div class="opt"><button data-s="en">英文</button><button data-s="zh">中文</button></div>
+    <div class="wc sl">${x.e.map(([e, z], n) => `<div class="ln" data-n="${n}" role="button" tabindex="0"><p class="en" lang="en">${esc(e)}</p><p class="tz2">${esc(z)}</p></div>`).join('')}<p class="hid muted">文字已隐藏，专心听。</p></div>
+    ${key.length ? `<div class="wc"><div class="lab">这篇里的重点词</div><div class="chips">${key.map(w => `<a href="#word/${w.w}" lang="en">${w.w}</a>`).join('')}</div><a class="src" href="#view/${x.v}">打开相关的课堂资料</a></div>` : ''}
+    <div class="lab">听懂了吗</div>${x.q.map(([q, ...o], n) => `<div class="wc"><p class="en" lang="en">${n + 1}. ${esc(q)}</p><div class="ans" data-q="${n}">${shuf(o).map(a => `<button lang="en" data-ok="${a === o[0] ? 1 : ''}">${esc(a)}</button>`).join('')}</div></div>`).join('')}</div>
+    <div class="pl"><div class="plr"><button id="pv" aria-label="上一句">上一句</button><button id="pp" class="pp">播放</button><button id="nxs" aria-label="下一句">下一句</button></div><div class="plr sm"><button id="rp">重复本句</button><button id="lo">整篇循环</button><button id="sp"></button></div></div>`
+    const $$ = i => document.getElementById(i), ln = [...$.querySelectorAll('.ln')], total = T[T.length - 1][1]
+    const show = () => { const s = lset(); $.querySelector('.sl').className = `wc sl${s.en ? '' : ' noen'}${s.zh ? '' : ' nozh'}`; $.querySelectorAll('[data-s]').forEach(b => b.setAttribute('aria-pressed', !!s[b.dataset.s])); $$('lo').setAttribute('aria-pressed', !!s.loop); $$('rp').setAttribute('aria-pressed', rep); $$('sp').textContent = { 0.7: '慢速', 0.85: '稍慢', 1: '正常速度' }[s.r]; AU.playbackRate = AU.defaultPlaybackRate = s.r }
+    const mark = (n, move) => { cur = hpos[id] = n; ln.forEach((e, k) => e.classList.toggle('now', k === n)); if (move) { const b = ln[n].getBoundingClientRect(); if (b.height && (b.top < 70 || b.bottom > innerHeight - 190)) scrollBy({ top: b.top - innerHeight / 3, behavior: 'smooth' }) } }
+    const own = () => url && AU.src === url
+    const draw = () => { const t = own() ? AU.currentTime : 0; $$('tm').textContent = `${mmss(t)}/${mmss(total)}`; $$('pb').style.width = Math.min(100, t / total * 100) + '%'; $$('pp').textContent = want && !url ? '加载中…' : own() && !AU.paused ? '暂停' : '播放' }
+    const play = () => {
+      want = true; draw(); if (!url) return
+      if (!own()) { AU.src = url; AU.onended = () => { const h = heard(); h[id] = { ...h[id], n: (h[id]?.n || 0) + 1 }; put('heard', h); if (rep) return jump(cur); mark(0); if (lset().loop) { AU.currentTime = 0; AU.play().catch(() => {}) } else { want = false; draw() } } }
+      AU.playbackRate = AU.defaultPlaybackRate = lset().r
+      AU.play().then(draw, e => { if (!dead && e.name !== 'AbortError') { want = false; draw(); tip(e.name === 'NotAllowedError' ? '再点一次“播放”。' : '没有播放出来，请再点一次。') } })
+    }
+    const jump = n => { n = Math.max(0, Math.min(n, T.length - 1)); mark(n, true); const f = () => { AU.currentTime = T[n][0]; draw() }; if (!own()) { play(); if (!url) return; AU.readyState ? f() : AU.addEventListener('loadedmetadata', f, { once: true }) } else { f(); play() } }
+    const fetchIt = () => pack0(x.a[v]).then(u => { if (dead) return; url = u; if (want) cur ? jump(cur) : play(); draw() }, e => { if (dead) return; want = false; draw(); tip(`声音没有加载出来（${why(e)}），请再点“播放”。`); failed = true }); let failed = false
+    hush(); show(); mark(cur); draw(); fetchIt()
+    const tk = setInterval(() => {
+      if (!own()) return; const t = AU.currentTime
+      if (rep && !AU.paused && t >= T[cur][1] + .15) { AU.currentTime = T[cur][0]; return }
+      const n = T.findIndex(([, e]) => t < e + .2); if (!rep && !AU.paused && n >= 0 && n !== cur) mark(n, true); draw()
+    }, 80)
+    clean = () => { dead = true; clearInterval(tk); quit() }
+    $$('pp').onclick = () => { if (failed) { failed = false; want = true; draw(); return fetchIt() } if (own() && !AU.paused) { AU.pause(); want = false; draw() } else own() || !cur || !url ? play() : jump(cur) }
+    $$('pv').onclick = () => jump(cur - 1); $$('nxs').onclick = () => jump(cur + 1)
+    $$('rp').onclick = () => { rep = !rep; show(); if (rep) jump(cur) }
+    $$('lo').onclick = () => { set('loop', !lset().loop); show() }
+    $$('sp').onclick = () => { const r = [1, .85, .7], s = lset().r; set('r', r[(r.indexOf(s) + 1) % 3]); show() }
+    $.querySelectorAll('[data-s]').forEach(b => { b.onclick = () => { set(b.dataset.s, !lset()[b.dataset.s]); show() } })
+    ln.forEach((e, n) => { e.onclick = () => jump(n); e.onkeydown = k => { if (k.key === 'Enter') jump(n) } })
+    let right = 0, done = 0
+    $.querySelectorAll('[data-q]').forEach(g => g.querySelectorAll('button').forEach(b => { b.onclick = () => { g.querySelectorAll('button').forEach(c => { c.disabled = true; if (c.dataset.ok) c.classList.add('yes') }); if (b.dataset.ok) right++; else b.classList.add('no'); if (++done === x.q.length) { const h = heard(); h[id] = { ...h[id], q: right }; put('heard', h); tip(right === done ? '全部答对。' : `答对 ${right} 题。再听一遍，找找答案在哪一句。`) } } }))
+    if (navigator.mediaSession && window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: x.t, artist: x.tz })
+  })
+}
+const pack0 = id => once(packs, id, s => race(`au/${id}.bin`, s).then(b => URL.createObjectURL(new Blob([b], { type: 'audio/mpeg' }))))
+</script><script>const $ = document.getElementById('app'), tab = document.getElementById('tab'), LS = localStorage
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
+const link = s => esc(s).replace(/https?:\/\/[^\s<]+?(?=\.?(\s|$))/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`)
+const get = (k, d) => { try { return JSON.parse(LS[k]) ?? d } catch { return d } }, put = (k, v) => { LS[k] = JSON.stringify(v) }
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), to64 = b => btoa(String.fromCharCode(...new Uint8Array(b)))
+let X, key, sub = {}, limit = 15, filter = '', pos = {}, last = '', clean = () => {}
+const day = d => { const t = new Date(d.replace(/-/g, '/')); return `${t.getMonth() + 1}月${t.getDate()}日 周${'日一二三四五六'[t.getDay()]}` }
+const done = () => get('done', {})
+
+// ---- 解密 ----
+const imp = raw => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt'])
+// 所有加密文件都走 race：同时最多 4 个。国内直连 github.io 很慢或中途断开，所以准备三条线路，先走上次最快的那条；
+// 1.5 秒没有动静或 4 秒没下完就同时试下一条，谁先完整下载并能解密就用谁，全部试过一轮再重试一轮。离开页面会取消没下完的。
+// G9 由 build 写进 index.html：r 本次发布的标签，h 核心文件的校验值，m 镜像（标签固定，不会拿到旧文件）。
+const REL = window.G9 || { r: '', h: {}, m: [] }, SRC = [...REL.m, '']
+let busy = 0, nav = new AbortController(); const wait = []
+const slot = async (f, sig) => { if (busy >= 4) await new Promise(r => wait.push(r)); else busy++; try { if (sig.aborted) throw new DOMException('', 'AbortError'); return await f() } finally { const n = wait.shift(); if (n) n(); else busy-- } }
+const sha = async b => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join('')
+async function open_(b, path) {
+  if (REL.h[path] && await sha(b) !== REL.h[path]) throw Error('版本不一致')
+  return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12))
+}
+async function pull(url, path, opt, more) {
+  const c = new AbortController(), stop = () => c.abort(); let t1, t2; opt.signal.addEventListener('abort', stop)
+  const t0 = setTimeout(more, 4000), tick = () => { clearTimeout(t1); clearTimeout(t2); t1 = setTimeout(more, 1500); t2 = setTimeout(stop, 15000) }; tick()
+  try {
+    if (opt.signal.aborted) stop()
+    const r = await fetch(url, { ...opt, signal: c.signal }); if (!r.ok) throw Error('http ' + r.status)
+    const ps = [], rd = r.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; ps.push(value); tick() }
+    const b = await new Blob(ps).arrayBuffer(); return [await open_(b, path), b]
+  } finally { clearTimeout(t0); clearTimeout(t1); clearTimeout(t2); opt.signal.removeEventListener('abort', stop) }
+}
+const box = () => window.caches ? caches.open('g9-1') : Promise.reject()
+async function race(path, sig) {
+  const core = REL.h[path], sw = navigator.serviceWorker && navigator.serviceWorker.controller
+  if (!core) { const h = await box().then(c => c.match(path)).catch(() => {}); if (h) try { return await open_(await h.arrayBuffer(), path) } catch (e) {} } // 看过的直接用
+  const p = Math.max(SRC.indexOf(get('line', SRC[0])), 0), o = [...new Set([...(core && sw ? [''] : []), SRC[p], ...SRC])], q = [...o, ...o] // 核心文件设备上已有，先问设备
+  try {
+    return await new Promise((ok, no) => {
+      const c = new AbortController(), off = () => c.abort(); let k = 0, live = 0, err
+      if (sig.aborted) c.abort(); else sig.addEventListener('abort', off)
+      const end = (f, v) => { sig.removeEventListener('abort', off); f(v); c.abort() }
+      const next = () => {
+        if (k >= q.length || c.signal.aborted) return
+        const n = k++, u = q[n]; let moved = false; const go = () => { if (!moved) { moved = true; next() } }; live++
+        pull(u + path, path, { signal: c.signal, cache: n >= o.length ? 'reload' : 'default' }, go).then(([v, b]) => {
+          if (c.signal.aborted) return
+          if (!core) { put('line', u); box().then(x => x.put(path, new Response(b))).catch(() => {}) }
+          end(ok, v)
+        }, e => { live--; if (!err || err.name === 'AbortError') err = e; go(); if (!live) end(no, err) })
+      }
+      next(); if (!live) end(no, new DOMException('', 'AbortError'))
+    })
+  } catch (e) {
+    const h = !sig.aborted && !core && await box().then(c => c.match(path, { ignoreSearch: true })).catch(() => {}); if (h) return open_(await h.arrayBuffer(), path)
+    throw e
+  }
+}
+const load = path => race(path, new AbortController().signal)
+const why = e => e.name === 'AbortError' ? '网络太慢' : e.name === 'OperationError' ? '文件不完整' : /^http/.test(e.message) ? e.message : navigator.onLine ? '连不上服务器' : '没有联网'
+// 同一文件只下载一次；上一页取消掉的会重新下载
+const once = (map, k, f) => {
+  const o = map.get(k); if (o && (o.ok || !o.sig.aborted)) return o.p
+  const e = { sig: nav.signal }; e.p = slot(() => f(e.sig), e.sig).then(v => { e.ok = 1; return v }); e.p.catch(() => { if (map.get(k) === e) map.delete(k) }); map.set(k, e); return e.p
+}
+const blobs = new Map(), pic = (h, n) => once(blobs, h + '/' + n, s => race(`img/${h}/${n}.bin`, s).then(b => URL.createObjectURL(new Blob([b], { type: 'image/jpeg' }))))
+// 译文：每页一段，# 大标题，## 小标题
+const trs = new Map(), trans = h => once(trs, h, s => race(`tr/${h}.bin?r=${REL.r}`, s).then(b => JSON.parse(new TextDecoder().decode(b))))
+const zhHtml = s => s.split('\n').filter(Boolean).map(l => l.startsWith('## ') ? `<h3>${esc(l.slice(3))}</h3>` : l.startsWith('# ') ? `<h2>${esc(l.slice(2))}</h2>` : `<p>${esc(l)}</p>`).join('')
+async function loadIndex() {
+  X = JSON.parse(new TextDecoder().decode(await load('data.bin')))
+  X.subjects.forEach(s => { sub[s.id] = s }); X.posts.forEach(p => { p.D = day(p.d) })
+}
+async function unlock(pw) {
+  const { salt, iter } = REL.k || await (await fetch('salt.json')).json()
+  const m = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw.trim().toLowerCase()), 'PBKDF2', false, ['deriveBits'])
+  const raw = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: b64(salt), iterations: iter }, m, 256)
+  key = await imp(raw); await loadIndex(); LS.g9key = to64(raw)
+}
+function lock(msg = '') {
+  tab.hidden = true
+  $.innerHTML = `<form class="lock"><h1>G9 学习资料</h1><label for="pw">请输入密码，这台设备只需输入一次。</label><input id="pw" type="text" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" required><div class="err" role="alert">${msg}</div><button class="btn">打开</button></form>`
+  $.firstChild.onsubmit = async e => {
+    e.preventDefault(); const er = $.querySelector('.err'), b = $.querySelector('button'); b.disabled = true; er.textContent = '正在打开…'
+    try { await unlock($.querySelector('#pw').value); route() } catch (x) { b.disabled = false; er.textContent = x.name === 'OperationError' ? '密码不对，请检查后重试。' : '没有连上网络，请稍后重试。' }
+  }
+}
+
+// ---- 页面 ----
+function item(p, d, o = {}) {
+  const s = sub[p.s], ok = d[p.i], m = []
+  if (o.sub) m.push(`<span style="color:${s.c}">${s.zh}</span>`)
+  m.push(`<span>${p.y}</span>`); if (o.day) m.push(`<span>${p.D}</span>`); if (p.m.length) m.push(`<span>${p.m.length} 份附件</span>`); if (o.due && p.e) m.push(`<span>截止 ${day(p.e.slice(0, 10))}</span>`)
+  return `<a class="item ${ok ? 'done' : ''}" href="#post/${p.i}"><div class="grow"><div class="item-t">${esc(p.t)}</div><div class="item-m">${m.join('')}</div></div><div class="st ${ok ? 'ok' : p.q === '逾期未交' ? 'late' : ''}">${ok ? '已学完' : p.q || ''}</div></a>`
+}
+const V = {
+  ...W, ...L,
+  home() {
+    const d = done(), L = get('last'), days = []
+    X.posts.filter(p => !filter || p.s === filter).forEach(p => { let g = days[days.length - 1]; if (!g || g.d !== p.d) days.push(g = { d: p.d, t: p.D, ps: [] }); g.ps.push(p) })
+    $.innerHTML = `<div class="home"><div class="subs">${[{ id: '', zh: '全部' }, ...X.subjects].map(s => `<a href="#home" data-f="${s.id}" class="${filter === s.id ? 'on' : ''}">${s.zh}</a>`).join('')}</div><div class="line">
+    ${L ? `<a class="item resume" href="#view/${L.i}/${L.m}/${L.p}"><div class="grow"><div class="muted">接着上次看</div><div class="item-t">${esc(L.t)}</div></div><div class="st">第 ${L.p} 页</div></a>` : ''}
+    <div class="muted sum">资料更新到 ${day(X.updated)}，已学完 ${X.posts.filter(p => d[p.i]).length}/${X.posts.length}</div>
+    ${days.slice(0, limit).map(g => `<section class="day"><h2>${g.t}</h2><div>${g.ps.map(p => item(p, d, { sub: 1 })).join('')}</div></section>`).join('')}
+    ${days.length > limit ? '<button class="btn off" id="more">看更早的内容</button>' : ''}</div></div>`
+    $.querySelectorAll('[data-f]').forEach(a => { a.onclick = e => { e.preventDefault(); const x = $.querySelector('.subs').scrollLeft; filter = a.dataset.f; limit = 15; V.home(); $.querySelector('.subs').scrollLeft = x; scrollTo(0, 0) } })
+    const m = document.getElementById('more'); if (m) m.onclick = () => { limit += 15; V.home() }
+  },
+  subject(id) {
+    const d = done(); let cur = id || (innerWidth >= 700 ? X.subjects[0].id : ''); const units = new Map()
+    X.posts.filter(p => p.s === cur).reverse().forEach(p => { units.has(p.u) || units.set(p.u, []); units.get(p.u).push(p) })
+    $.innerHTML = `<div class="wrap two ${cur ? 'has' : ''}"><div class="list">${X.subjects.map(s => { const ps = X.posts.filter(p => p.s === s.id), n = ps.filter(p => d[p.i]).length; return `<a class="s ${s.id === cur ? 'on' : ''}" href="#subject/${s.id}"><div class="row"><span class="s-t" style="color:${s.c}">${s.zh}</span><span class="muted">${n}/${ps.length}</span></div><div class="muted">${esc(s.en)}</div><div class="bar"><i style="width:${n / ps.length * 100}%;background:${s.c}"></i></div></a>` }).join('')}</div>
+    ${cur ? `<div class="detail"><a class="back" href="#subject">‹ 全部科目</a><h1 style="color:${sub[cur].c}">${sub[cur].zh} ${esc(sub[cur].en)}</h1>${[...units].map(([u, ps]) => `<section class="unit"><div class="row"><h2>${esc(u)}</h2><span class="muted">学完 ${ps.filter(p => d[p.i]).length}/${ps.length}</span></div>${ps.map(p => item(p, d, { day: 1 })).join('')}</section>`).join('')}</div>` : ''}</div>`
+  },
+  tasks() {
+    const d = done(), f = q => X.posts.filter(p => p.y === '作业' && p.q === q)
+    const g = [['假期作业', '老师明确布置的圣诞作业', X.posts.filter(p => X.homework.includes(p.i))], ['逾期未交', 'Classroom 仍显示未交，可以问老师能否补交', f('逾期未交')], ['未提交，没有截止日期', '可能已在课上交了纸质版，请确认', f('未提交')], ['已停收', '老师已关闭提交', f('已停收')], ['已完成', '', f('已完成')]]
+    $.innerHTML = `<div class="wrap"><p class="muted">提交状态来自 ${day(X.updated)}的 Classroom，截止日期为西班牙时间。</p>${g.filter(x => x[2].length).map(([t, z, ps]) => `<section class="g"><h2>${t}（${ps.length}）</h2>${z ? `<p class="muted">${z}</p>` : ''}<div class="grid">${ps.map(p => item(p, d, { sub: 1, due: 1 })).join('')}</div></section>`).join('')}</div>`
+  },
+  post(i) {
+    const p = X.posts.find(q => q.i === i); if (!p) return go('home')
+    const s = sub[p.s], same = X.posts.filter(q => q.s === p.s), k = same.indexOf(p), nb = (q, t) => q ? `<a href="#post/${q.i}"><div class="muted">${t}</div>${esc(q.t)}</a>` : ''
+    $.innerHTML = `<div class="wrap"><a class="back" style="display:inline-block" href="#subject/${p.s}">‹ ${s.zh}</a><div class="kind" style="color:${s.c}">${esc(p.u)}</div><h1>${esc(p.t)}</h1><div class="muted">${p.y}　${p.D}　${esc(p.a)}</div>
+    ${p.e || p.q ? `<div class="due ${p.q === '逾期未交' ? 'late' : ''}">${p.q || ''}${p.e ? `　截止 ${day(p.e.slice(0, 10))} ${p.e.slice(11)}（西班牙时间）` : ''}</div>` : ''}
+    <div class="cols"><div>${p.z ? `<div class="tip"><div class="lab">学习提示</div>${esc(p.z)}</div>` : ''}${p.b || p.y !== '公告' ? `<div class="orig"><div class="lab">老师原文</div>${p.y !== '公告' ? `<b>${esc(p.o)}</b>` : ''}<div>${link(p.b)}</div></div>` : ''}</div>
+    ${p.m.length ? `<div><div class="lab">学习材料</div>${p.m.map((m, n) => m.h ? `<a class="mat" href="#view/${p.i}/${n}/1"><img class="th" alt="" data-h="${m.h}"><div class="grow"><div class="m-n">${esc(m.n)}</div><div class="muted">${m.k}，${m.r.length} 页${m.z ? '，有中文翻译' : ''}</div></div></a>` : `<a class="mat" href="${esc(m.u)}" target="_blank" rel="noopener noreferrer"><div class="grow"><div class="m-n">${esc(m.n)}</div><div class="muted">${m.k}，点按打开</div></div></a>`).join('')}</div>` : ''}</div>
+    <button class="btn" id="ok"></button><div class="nb">${nb(same[k + 1], '上一条')}${nb(same[k - 1], '下一条')}</div></div>`
+    $.querySelectorAll('[data-h]').forEach(e => pic(e.dataset.h, 1).then(u => { e.src = u }, () => {}))
+    const b = document.getElementById('ok'), show = () => { const y = done()[i]; b.textContent = y ? '已学完，点按取消' : '标记为学完'; b.className = 'btn' + (y ? ' off' : '') }
+    b.onclick = () => { const d = done(); if (d[i]) delete d[i]; else d[i] = Date.now(); put('done', d); show() }; show()
+  },
+  view(i, n, start) {
+    const p = X.posts.find(q => q.i === i), m = p && p.m[n]; if (!m || !m.h) return go('home')
+    let c = 1
+    $.innerHTML = `<div class="vh"><a class="back" href="#post/${i}">‹ 返回</a><b>${esc(m.n)}</b>${m.z ? '<button class="zb" id="zb"></button>' : ''}<span class="muted" id="no"></span></div><div class="v" style="max-width:${m.r[0] < 1 ? 1100 : 860}px">${m.r.map((r, k) => `<div class="pg" data-k="${k + 1}" style="aspect-ratio:1/${r}">第 ${k + 1} 页</div>`).join('')}</div>`
+    const pg = [...$.querySelectorAll('.pg')], no = document.getElementById('no')
+    const fill = async e => { if (e.on) return; e.on = 1; e.textContent = `第 ${e.dataset.k} 页，正在加载…`; try { const u = await pic(m.h, e.dataset.k); e.innerHTML = `<img alt="第 ${e.dataset.k} 页" src="${u}">` } catch (x) { e.on = 0; e.innerHTML = `<button>第 ${e.dataset.k} 页没有加载出来（${why(x)}），点按重试</button>`; e.firstChild.onclick = () => fill(e) } }
+    const at = () => { c = 1; pg.forEach((e, k) => { const b = e.getBoundingClientRect(); if (b.top < 220) c = k + 1; if (!e.seen && b.top < innerHeight + 900 && b.bottom > -900) { e.seen = 1; fill(e) } }); no.textContent = c + '/' + pg.length; put('last', { i, m: +n, p: c, t: m.n }) }
+    const zb = document.getElementById('zb'); let alive = true
+    const zh = async on => {
+      zb.className = 'zb' + (on ? ' on' : ''); zb.setAttribute('aria-pressed', on)
+      let t = {}
+      if (on) { zb.textContent = '加载中…'; try { t = await trans(m.h) } catch (x) { if (alive) { zb.className = 'zb'; zb.textContent = '重试翻译'; put('zh', false) } return } if (!alive || !get('zh')) return }
+      const e = pg[c - 1], y = e.getBoundingClientRect().top
+      $.querySelectorAll('.zh').forEach(z => z.remove())
+      pg.forEach(g => { const s = t[g.dataset.k]; if (s) g.insertAdjacentHTML('afterend', `<div class="zh"><div class="lab">第 ${g.dataset.k} 页中文翻译</div>${zhHtml(s)}</div>`) })
+      zb.textContent = on ? '隐藏翻译' : '翻译成中文'; scrollBy(0, e.getBoundingClientRect().top - y); at()
+    }
+    if (zb) { zb.onclick = () => { const on = !get('zh'); put('zh', on); zh(on) }; setTimeout(() => zh(!!get('zh'))) }
+    if (start > 1) scrollTo(0, pg[Math.min(start, pg.length) - 1].offsetTop - 50)
+    const first = pg[Math.min(Math.max(+start || 1, 1), pg.length) - 1]; first.seen = 1; fill(first); at() // 先加载要看的那一页
+    addEventListener('scroll', at, { passive: true }); addEventListener('resize', at); clean = () => { alive = false; removeEventListener('scroll', at); removeEventListener('resize', at) }
+    return true
+  }
+}
+const go = h => { location.hash = h }
+function route() {
+  if (!X) return
+  pos[last] = lastY; clean(); clean = () => {}; nav.abort(); nav = new AbortController()
+  const h = location.hash.slice(1) || 'home', [v, ...a] = h.split('/'), f = V[v] ? v : 'home'
+  tab.hidden = f === 'view' || f === 'learn' || f === 'hear'; last = h; news()
+  if (f !== 'view') scrollTo(0, 0)
+  // 来路：返回按钮一律回到来时的页面和位置
+  const k = trail.indexOf(h), y = k >= 0 && trail.length > k + 1 || back ? pos[h] || 0 : 0
+  if (ROOT[h]) trail = [h]; else if (k >= 0) trail.length = k + 1; else { if (f === 'post' && (trail[trail.length - 1] || '').startsWith('post/')) trail.pop(); trail.push(h) }
+  try { sessionStorage.trail = JSON.stringify(trail) } catch (e) {}
+  tab.querySelectorAll('a').forEach(e => e.classList.toggle('on', e.hash.slice(1) === (ROOT[trail[0]] ? trail[0] : f === 'word' ? 'words' : f)))
+  back = false; lastY = 0
+  const end = r => { if (last !== h) return; const b = $.querySelector('.back'), t = trail[trail.length - 2]; if (b && t && f !== 'subject' && f !== 'learn') { b.href = '#' + t; b.textContent = '‹ ' + from(t) } if (r !== true) scrollTo(0, y); lastY = scrollY }
+  const r = V[f](...a); r && r.then ? r.then(end) : end(r)
+}
+const ROOT = { home: '按日期', subject: '按科目', tasks: '作业', words: '单词', listen: '听力' }
+const from = h => { const [v, a] = h.split('/'); return v === 'subject' && a && sub[a] ? sub[a].zh : ROOT[v] || { hear: '回到听力', learn: '回到练习', word: '回到 ' + a }[v] || '返回' }
+let trail = []; try { trail = JSON.parse(sessionStorage.trail || '[]') } catch (e) {}
+let lastY = 0, back = false
+addEventListener('scroll', () => { lastY = scrollY }, { passive: true })
+addEventListener('popstate', () => { back = true }); addEventListener('click', () => { lastY = scrollY; setTimeout(() => { back = false }) }, true)
+addEventListener('hashchange', route); history.scrollRestoration = 'manual'
+;(async () => {
+  if (!window.crypto || !crypto.subtle) { $.innerHTML = '<div class="lock"><h1>打不开</h1>请使用 https 开头的链接。</div>'; return }
+  if (!LS.g9key) return lock()
+  try { key = await imp(b64(LS.g9key)); await loadIndex(); route() } catch (e) { if (e.name === 'OperationError') { delete LS.g9key; lock('密码已更换，请重新输入。') } else $.innerHTML = '<div class="lock"><h1>没有连上网络</h1>请检查网络后刷新页面。</div>' }
+})()
+// ---- 新版提示：新内容在后台下载好以后才出现；看资料和练习时不打扰 ----
+let reg, fresh = false, going = false
+function news() {
+  let e = document.getElementById('news')
+  if (!fresh) return
+  if (!e) { e = document.createElement('button'); e.id = 'news'; e.textContent = '有新内容，点按刷新'; e.onclick = renew; document.body.append(e) }
+  e.hidden = tab.hidden
+}
+function renew() { going = true; if (reg.waiting) { reg.waiting.postMessage('use'); setTimeout(() => location.reload(), 3000) } else location.reload() }
+if ('serviceWorker' in navigator) (async () => {
+  const sw = navigator.serviceWorker, had = !!sw.controller
+  sw.addEventListener('controllerchange', () => { if (going) location.reload() })
+  // 后台已换成新版而这一页还是旧的：刚打开就直接刷新，用了一会儿的只显示按钮
+  sw.addEventListener('message', e => { if (e.data !== 'new' || going) return; if (performance.now() < 5000) { going = true; location.reload() } else { fresh = true; news() } }); sw.startMessages()
+  reg = await sw.getRegistration() // 先看已下载好的，不等网络
+  if (reg && reg.waiting && had) { // 上次打开时已下载好，这次直接换上；万一没换成，改为显示按钮，不反复刷新
+    if (Date.now() - (+sessionStorage.renewed || 0) > 6e4) { sessionStorage.renewed = Date.now(); return renew() }
+    fresh = true; news()
+  }
+  reg = await sw.register('sw.js', { updateViaCache: 'none' })
+  const watch = w => w && w.addEventListener('statechange', () => { if (w.state === 'installed' && reg.waiting === w && sw.controller) setTimeout(() => { if (reg.waiting === w) { fresh = true; news() } }, 500) })
+  watch(reg.installing); reg.addEventListener('updatefound', () => watch(reg.installing))
+  let t = Date.now(); document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - t > 6e5) { t = Date.now(); reg.update().catch(() => {}) } })
+})().catch(() => {})
+</script></body></html>

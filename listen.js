@@ -1,9 +1,9 @@
 // 整篇听力：一篇一个完整音频，按句高亮；可整篇循环、单句重复、调速、显示或隐藏英文和中文，最后有小题。
 let HL
-async function lessons() { await words(); if (!HL) HL = JSON.parse(new TextDecoder().decode(await load('listen.bin', { cache: 'no-cache' }))); return HL }
+async function lessons() { await words(); if (!HL) HL = JSON.parse(new TextDecoder().decode(await load('listen.bin'))); return HL }
 const heard = () => get('heard', {}) // { 编号: { n: 完整听过几遍, q: 答对几题 } }
 const lset = () => ({ r: 1, en: true, zh: false, loop: false, ...get('lset', {}) })
-const hguard = f => async function (...a) { const h = location.hash; try { await lessons() } catch (e) { $.innerHTML = `<div class="wrap">听力没有加载出来（${why(e)}）。<button class="btn" onclick="route()">重试</button></div>`; return } if (location.hash === h) f(...a) }
+const hguard = f => async function (...a) { const h = location.hash; if (!HL) wait_('听力'); try { await lessons() } catch (e) { if (location.hash !== h) return; $.innerHTML = `<div class="wrap">听力没有加载出来（${why(e)}）。<button class="btn" onclick="route()">重试</button></div>`; return } if (location.hash === h) f(...a) }
 const hpos = {} // 各篇听到第几句，看完单词回来时接着听
 const mmss = t => `${t / 60 | 0}:${String(t % 60 | 0).padStart(2, '0')}`
 const L = {
@@ -55,4 +55,4 @@ const L = {
     if (navigator.mediaSession && window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: x.t, artist: x.tz })
   })
 }
-const pack0 = id => once(packs, id, s => loadImg(`au/${id}.bin`, s).then(b => URL.createObjectURL(new Blob([b], { type: 'audio/mpeg' }))))
+const pack0 = id => once(packs, id, s => race(`au/${id}.bin`, s).then(b => URL.createObjectURL(new Blob([b], { type: 'audio/mpeg' }))))

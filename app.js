@@ -9,55 +9,70 @@ const done = () => get('done', {})
 
 // ---- 解密 ----
 const imp = raw => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt'])
-async function load(path, opt) {
-  const p = path === 'data.bin' && window.D0; window.D0 = path === 'data.bin' ? 0 : window.D0 // index.html 里已提前开始下载
-  const r = await (p || fetch(path, opt)); if (!r.ok) throw Error('http ' + r.status)
-  const b = await r.arrayBuffer(); return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12))
-}
-// 图片加载：同时最多 4 张；4 秒没有动静就同时试下一条线路，12 秒没有动静才放弃，网慢但还在下载时不会中断。离开页面会取消没下完的。
-const GH = location.hostname.endsWith('.github.io') && [location.hostname.split('.')[0], location.pathname.split('/')[1]].join('/')
-const SRC = ['', ...(GH ? [`https://raw.githubusercontent.com/${GH}/main/`, `https://cdn.jsdelivr.net/gh/${GH}@main/`] : []), '']
+// 所有加密文件都走 race：同时最多 4 个。国内直连 github.io 很慢或中途断开，所以准备三条线路，先走上次最快的那条；
+// 1.5 秒没有动静或 4 秒没下完就同时试下一条，谁先完整下载并能解密就用谁，全部试过一轮再重试一轮。离开页面会取消没下完的。
+// G9 由 build 写进 index.html：r 本次发布的标签，h 核心文件的校验值，m 镜像（标签固定，不会拿到旧文件）。
+const REL = window.G9 || { r: '', h: {}, m: [] }, SRC = [...REL.m, '']
 let busy = 0, nav = new AbortController(); const wait = []
 const slot = async (f, sig) => { if (busy >= 4) await new Promise(r => wait.push(r)); else busy++; try { if (sig.aborted) throw new DOMException('', 'AbortError'); return await f() } finally { const n = wait.shift(); if (n) n(); else busy-- } }
-async function pull(url, opt, stall) {
+const sha = async b => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join('')
+async function open_(b, path) {
+  if (REL.h[path] && await sha(b) !== REL.h[path]) throw Error('版本不一致')
+  return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12))
+}
+async function pull(url, path, opt, more) {
   const c = new AbortController(), stop = () => c.abort(); let t1, t2; opt.signal.addEventListener('abort', stop)
-  const tick = () => { clearTimeout(t1); clearTimeout(t2); t1 = setTimeout(stall, 4000); t2 = setTimeout(stop, 12000) }; tick()
+  const t0 = setTimeout(more, 4000), tick = () => { clearTimeout(t1); clearTimeout(t2); t1 = setTimeout(more, 1500); t2 = setTimeout(stop, 15000) }; tick()
   try {
     if (opt.signal.aborted) stop()
     const r = await fetch(url, { ...opt, signal: c.signal }); if (!r.ok) throw Error('http ' + r.status)
     const ps = [], rd = r.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; ps.push(value); tick() }
-    const b = await new Blob(ps).arrayBuffer(); return await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12))
-  } finally { clearTimeout(t1); clearTimeout(t2); opt.signal.removeEventListener('abort', stop) }
+    const b = await new Blob(ps).arrayBuffer(); return [await open_(b, path), b]
+  } finally { clearTimeout(t0); clearTimeout(t1); clearTimeout(t2); opt.signal.removeEventListener('abort', stop) }
 }
-function loadImg(path, sig) {
-  return new Promise((ok, no) => {
-    const c = new AbortController(), off = () => c.abort(); let k = 0, live = 0, err
-    if (sig.aborted) c.abort(); else sig.addEventListener('abort', off)
-    const end = (f, v) => { sig.removeEventListener('abort', off); f(v); c.abort() }
-    const next = () => {
-      if (k >= SRC.length || c.signal.aborted) return
-      const n = k++; let moved = false; const go = () => { if (!moved) { moved = true; next() } }; live++
-      pull(SRC[n] + path, { signal: c.signal, cache: n && !SRC[n] ? 'reload' : 'default' }, go).then(b => end(ok, b), e => { live--; if (!err || err.name === 'AbortError') err = e; go(); if (!live) end(no, err) })
-    }
-    next(); if (!live) end(no, new DOMException('', 'AbortError'))
-  })
+const box = () => window.caches ? caches.open('g9-1') : Promise.reject()
+async function race(path, sig) {
+  const core = REL.h[path], sw = navigator.serviceWorker && navigator.serviceWorker.controller
+  if (!core) { const h = await box().then(c => c.match(path)).catch(() => {}); if (h) try { return await open_(await h.arrayBuffer(), path) } catch (e) {} } // 看过的直接用
+  const p = Math.max(SRC.indexOf(get('line', SRC[0])), 0), o = [...new Set([...(core && sw ? [''] : []), SRC[p], ...SRC])], q = [...o, ...o] // 核心文件设备上已有，先问设备
+  try {
+    return await new Promise((ok, no) => {
+      const c = new AbortController(), off = () => c.abort(); let k = 0, live = 0, err
+      if (sig.aborted) c.abort(); else sig.addEventListener('abort', off)
+      const end = (f, v) => { sig.removeEventListener('abort', off); f(v); c.abort() }
+      const next = () => {
+        if (k >= q.length || c.signal.aborted) return
+        const n = k++, u = q[n]; let moved = false; const go = () => { if (!moved) { moved = true; next() } }; live++
+        pull(u + path, path, { signal: c.signal, cache: n >= o.length ? 'reload' : 'default' }, go).then(([v, b]) => {
+          if (c.signal.aborted) return
+          if (!core) { put('line', u); box().then(x => x.put(path, new Response(b))).catch(() => {}) }
+          end(ok, v)
+        }, e => { live--; if (!err || err.name === 'AbortError') err = e; go(); if (!live) end(no, err) })
+      }
+      next(); if (!live) end(no, new DOMException('', 'AbortError'))
+    })
+  } catch (e) {
+    const h = !sig.aborted && !core && await box().then(c => c.match(path, { ignoreSearch: true })).catch(() => {}); if (h) return open_(await h.arrayBuffer(), path)
+    throw e
+  }
 }
+const load = path => race(path, new AbortController().signal)
 const why = e => e.name === 'AbortError' ? '网络太慢' : e.name === 'OperationError' ? '文件不完整' : /^http/.test(e.message) ? e.message : navigator.onLine ? '连不上服务器' : '没有联网'
 // 同一文件只下载一次；上一页取消掉的会重新下载
 const once = (map, k, f) => {
   const o = map.get(k); if (o && (o.ok || !o.sig.aborted)) return o.p
   const e = { sig: nav.signal }; e.p = slot(() => f(e.sig), e.sig).then(v => { e.ok = 1; return v }); e.p.catch(() => { if (map.get(k) === e) map.delete(k) }); map.set(k, e); return e.p
 }
-const blobs = new Map(), pic = (h, n) => once(blobs, h + '/' + n, s => loadImg(`img/${h}/${n}.bin`, s).then(b => URL.createObjectURL(new Blob([b], { type: 'image/jpeg' }))))
+const blobs = new Map(), pic = (h, n) => once(blobs, h + '/' + n, s => race(`img/${h}/${n}.bin`, s).then(b => URL.createObjectURL(new Blob([b], { type: 'image/jpeg' }))))
 // 译文：每页一段，# 大标题，## 小标题
-const trs = new Map(), trans = h => once(trs, h, s => loadImg(`tr/${h}.bin`, s).then(b => JSON.parse(new TextDecoder().decode(b))))
+const trs = new Map(), trans = h => once(trs, h, s => race(`tr/${h}.bin?r=${REL.r}`, s).then(b => JSON.parse(new TextDecoder().decode(b))))
 const zhHtml = s => s.split('\n').filter(Boolean).map(l => l.startsWith('## ') ? `<h3>${esc(l.slice(3))}</h3>` : l.startsWith('# ') ? `<h2>${esc(l.slice(2))}</h2>` : `<p>${esc(l)}</p>`).join('')
 async function loadIndex() {
-  X = JSON.parse(new TextDecoder().decode(await load('data.bin', { cache: 'no-cache' })))
+  X = JSON.parse(new TextDecoder().decode(await load('data.bin')))
   X.subjects.forEach(s => { sub[s.id] = s }); X.posts.forEach(p => { p.D = day(p.d) })
 }
 async function unlock(pw) {
-  const { salt, iter } = await (await fetch('salt.json')).json()
+  const { salt, iter } = REL.k || await (await fetch('salt.json')).json()
   const m = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw.trim().toLowerCase()), 'PBKDF2', false, ['deriveBits'])
   const raw = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: b64(salt), iterations: iter }, m, 256)
   key = await imp(raw); await loadIndex(); LS.g9key = to64(raw)
